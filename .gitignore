@@ -1,0 +1,13 @@
+# Dependencies and local Vercel state
+node_modules/
+
+# Editor and operating system files
+.idea/
+*.iml
+
+# references
+INFRASTRUCTURE.md
+scoring reference.jpg
+
+# Local test runs, browser screenshots and logs
+tmp/
