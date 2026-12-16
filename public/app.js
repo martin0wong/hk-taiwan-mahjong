@@ -345,6 +345,7 @@ function render() {
 
 function errorText(error) {
   return ({
+    storage_unconfigured: t('Room storage is not set up yet. Please contact the site owner.','房間儲存服務尚未設定，請聯絡網站管理員。'),
     expired: t('Your seat is no longer active.','座位已失效。'),
     missing: t('Room not found. Check the code.','找不到房間，請檢查編號。'),
     full: t('This room is full.','房間已滿。'),

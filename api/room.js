@@ -1,4 +1,5 @@
 import { command } from '../lib/rooms.js'
+import { MissingRoomStorage } from '../lib/store.js'
 
 export default async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json')
@@ -28,6 +29,11 @@ export default async function handler(req, res) {
     const data = await command(input)
     res.writeHead(data.error ? 400 : 200).end(JSON.stringify(data))
   } catch (error) {
+    if (error instanceof MissingRoomStorage) {
+      console.error('Room service failure', error.message)
+      res.writeHead(503).end('{"error":"storage_unconfigured"}')
+      return
+    }
     console.error('Room service failure', error.name)
     res.writeHead(503).end('{"error":"busy"}')
   }
