@@ -4,7 +4,7 @@ A private browser table for four friends playing Hong Kong–style Taiwanese mah
 
 ## Run locally
 
-Use Node.js 24. There are no packages to install.
+Use Node.js 26 to match Vercel. There are no packages to install.
 
 ```sh
 npm start
@@ -16,6 +16,10 @@ Open [localhost:3000](http://localhost:3000). Create a room with a nickname. Sha
 The host can start with four occupied seats. Tap a tile to raise it, then tap it again to discard. Tapping another tile changes the selection. Draws and flower replacements happen automatically. Respond to any offered claims, including Pass. After a win or draw the host can deal again. Refresh in the same tab to recover a seat. Leaving or removing a player cancels the current hand. Explicitly leaving as host transfers the role to another player.
 
 Local rooms live in memory by default. Restarting the server clears them. `npm run dev` watches server files and restarts on changes. Rooms expire six hours after the last successful change.
+
+## Vercel Speed Insights
+
+The game loads [Speed Insights](https://vercel.com/docs/speed-insights/quickstart) from Vercel on HTTPS. The local HTTP server skips it.
 
 ## Scope
 
