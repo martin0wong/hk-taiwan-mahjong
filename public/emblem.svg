@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 530 265">
+  <defs>
+    <linearGradient id="face" x2=".4" y2="1">
+      <stop stop-color="#fffef3"/><stop offset=".64" stop-color="#fff6dc"/><stop offset="1" stop-color="#f7e2bb"/>
+    </linearGradient>
+    <linearGradient id="enamel">
+      <stop stop-color="#11483c"/><stop offset=".06" stop-color="#40876a"/><stop offset=".12" stop-color="#205746"/><stop offset=".8" stop-color="#133f35"/><stop offset="1" stop-color="#348066"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#c99c5e"/><stop offset=".06" stop-color="#ffecbd"/><stop offset=".15" stop-color="#ddbc82"/><stop offset=".85" stop-color="#d8b67d"/><stop offset=".96" stop-color="#ffedbe"/><stop offset="1" stop-color="#bb9258"/>
+    </linearGradient>
+    <g id="tile" stroke-width="1.6">
+      <rect x="-61" y="-62" width="122" height="160" rx="15" fill="url(#enamel)" stroke="#103426"/>
+      <rect x="-61" y="-72" width="122" height="160" rx="15" fill="url(#edge)" stroke="#675333"/>
+      <rect x="-61" y="-81" width="122" height="160" rx="15" fill="url(#face)" stroke="#987648"/>
+      <rect x="-58" y="-78" width="116" height="154" rx="13" fill="none" stroke="white"/>
+      <rect x="-54" y="-74" width="108" height="146" rx="11" fill="none" stroke="#dcb875" stroke-width=".9"/>
+    </g>
+    <g id="dot">
+      <circle r="17.5" fill="currentColor"/><circle r="14" fill="none" stroke="#fff1c7" stroke-width="1.7"/>
+      <circle r="10.5" stroke="#ffebb9" fill="none" stroke-dasharray="1.6 2.5" stroke-width="4"/>
+      <circle r="6.8" fill="#fff1cd"/><circle r="4.6" fill="currentColor"/>
+    </g>
+    <g id="leaves" fill="#266459">
+      <path d="M147 210Q105 170 32 157Q96 161 147 205"/>
+      <path d="M86 170Q58 142 0 163Q49 162 86 170M65 163Q50 165 19 202Q35 172 65 163M92 174Q53 180 41 220Q65 187 92 174M124 193Q82 174 68 133Q96 147 124 193M133 200Q99 183 74 229Q103 202 133 200"/>
+      <path d="M140 192Q116 110 39 87Q113 115 139 202M86 112Q58 86 21 92Q46 82 86 112M106 133Q94 78 59 61Q98 72 106 133M95 121Q63 118 30 143Q47 113 95 121M118 145Q107 106 138 76Q120 119 118 145" fill="#38745b"/>
+    </g>
+    <g id="cloud" fill="none" stroke="#ba873b" stroke-width="1.7">
+      <path d="M2 26h44c-24 0-10-22 5-14C57-3 81 1 81 13c20-6 28 13 6 13h51M14 33h99m-58-7h18c12 0 10-8 4-8-6-13-20-10-22 2-10-7-14 3-5 3"/>
+    </g>
+    <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#572f09" flood-opacity=".28"/>
+    </filter>
+  </defs>
+  <circle cx="265" cy="126" r="119" stroke="#c08d43" fill="none" stroke-width="1.2"/>
+  <circle cx="265" cy="126" r="113" stroke="#bd8633" fill="none" stroke-width="3"/>
+  <circle cx="265" cy="126" r="107" stroke="#c7974b" fill="none" stroke-width="7" stroke-dasharray=".7 4"/>
+  <use href="#cloud" x="66" y="25"/><use href="#cloud" transform="translate(460 44) scale(-1 1)"/>
+  <use href="#leaves"/><use href="#leaves" transform="translate(530 0) scale(-1 1)"/>
+  <path fill="#b77c2d" d="m136 7 3 9 8 3-8 3-3 9-3-9-8-3 8-3zm250 9 4 12 10 4-10 4-4 12-4-12-10-4 10-4zM413 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>
+  <g transform="translate(162 138) rotate(-17)" filter="url(#shadow)">
+    <use href="#tile"/>
+    <g id="sparrow" fill="#155a4c">
+      <path d="M-22 31Q-6 39-15 56l-9 1 5 5 11-2 1-26M5 36l2 20-8 3 2 3 14-2-4-25" fill="#a56826"/>
+      <path d="M-38-24Q-43-54-23-56Q-4-60-8-38Q-15-26 7-17Q40-3 18 27Q4 49-24 33Q-43 22-30-4Q-21-22-38-24" />
+      <path d="M-38-28l-13 8 14-2M-35-49l-6-13 11 9 4-12 4 10" fill="#c03720"/>
+      <path d="M-23-33Q-18-20-30-5T-22 26Q-8 37 5 30Q-27 8-9-5Q-29-15-23-33" fill="#ebbb5d"/>
+      <path d="M-7 -7Q17-17 35-52Q48-26 19-3L46-22Q40-1 19 7L43 1Q30 21 5 19Z" stroke="#fff1ce" stroke-width="2"/>
+      <path d="M0-5 32-40M0 2 35-13M6 11 32 6" stroke="#f0c66b" fill="none" stroke-width="2"/>
+      <circle cx="-30" cy="-42" r="5" fill="#fff8cf"/><circle cx="-30" cy="-42" r="3" fill="#102d25"/>
+      <path d="M-39-34Q-33-37-23-35Q-29-27-39-34M17 26Q36 23 44 56Q21 44 17 26" fill="#cf3b22"/>
+    </g>
+  </g>
+  <g transform="translate(368 138) rotate(17)" filter="url(#shadow)">
+    <use href="#tile"/>
+    <use href="#dot" x="-26" y="-41" color="#175b4d"/><use href="#dot" x="26" y="-41" color="#183f63"/>
+    <use href="#dot" color="#bb3321"/>
+    <use href="#dot" x="-26" y="41" color="#183f63"/><use href="#dot" x="26" y="41" color="#175b4d"/>
+  </g>
+  <g transform="translate(265 133) scale(1.12)" filter="url(#shadow)">
+    <use href="#tile"/>
+    <path fill="#bb2c1c" fill-rule="evenodd" d="M-43-30Q-38-31-29-26L-6-28Q-6-48-12-55Q-5-60 9-52L7-29L28-31L35-35Q46-30 45-25Q40-19 37 11Q32 23 26 15L6 16Q5 59-2 61Q-8 54-7 17L-27 19Q-34 30-38 14L-40-19ZM-29-19L-27 11L-7 9L-6-21ZM6-22L6 8L27 7L29-24Z"/>
+  </g>
+</svg>

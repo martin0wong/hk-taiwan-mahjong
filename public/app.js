@@ -1,0 +1,565 @@
+import { fanByKey } from './fan.js'
+import { openEditor } from './editor.js'
+import { icon, tile, label } from './art.js'
+
+const header = document.querySelector('header')
+const main = document.querySelector('main')
+const dialog = document.querySelector('dialog')
+const toast = document.querySelector('#toast')
+const invite = new URLSearchParams(location.search).get('room')?.toUpperCase()
+let zh = localStorage.language === 'zh'
+let sound = localStorage.sound !== 'off'
+let room, selected, timer, toastTimer, audio, session
+let sending = false
+let offline = false
+let pendingRead
+const t = (en, tc) => zh ? tc : en
+const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const name = i => escape(room.names[i])
+const wind = i => '東南西北'[(i - (room.game?.dealer ?? room.host) + 4) % 4]
+const button = (action, text, style = '', attrs = '') =>
+  `<button class="${style}" data-action="${action}" ${attrs}>${text}</button>`
+const createText = () => t('Create room','開設房間')
+const joinText = () => t('Join room','加入房間')
+const rulesText = () => t('How to play','玩法說明')
+const leaveText = () => t('Leave room','離開房間')
+const closeText = () => t('Close','關閉')
+
+function notify(message) {
+  clearTimeout(toastTimer)
+  toast.textContent = message
+  toastTimer = setTimeout(() => toast.textContent = '', 3300)
+}
+
+function chime() {
+  if (!sound || !audio) return
+  const osc = audio.createOscillator()
+  const gain = audio.createGain()
+  osc.frequency.value = 740
+  gain.gain.value = .08
+  gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .25)
+  osc.connect(gain).connect(audio.destination)
+  osc.start()
+  osc.stop(audio.currentTime + .25)
+}
+
+function nav() {
+  document.documentElement.lang = zh ? 'zh-Hant' : 'en'
+  const toggle = sound ? t('Mute sound','靜音') : t('Enable sound','開啟聲音')
+  header.innerHTML = `<div class="brand"><img src="/jade.svg" alt="">Jade Room</div>
+    <nav>
+      ${button('rules',icon('book') + `<span>${rulesText()}</span>`, 'plain', `aria-label="${rulesText()}"`)}
+      <i></i>
+      ${button('language',icon('globe') + t('繁中','EN'),'plain')}
+      ${button('sound', icon(sound ? 'sound' : 'muted'), 'circle', `aria-label="${toggle}" title="${toggle}"`)}
+    </nav>`
+}
+
+function home() {
+  return `<section class="intro">
+    <img class="emblem" src="/emblem.svg" alt="">
+    <div class="kicker"><i></i>${t('港式台牌','HK TAIWAN MAHJONG')}<i></i></div>
+    <h1>${t('HK Taiwan Mahjong','港式台牌')}</h1>
+    <div class="facts">
+      <span>${icon('people')}${t('4 players','四人')}</span>
+      <span>${icon('tile')}${t('16 tiles','十六張')}</span>
+      <span>${icon('lock')}${t('Private rooms','私人房間')}</span>
+    </div>
+    <div class="entry">
+      ${button('create', icon('plus') + createText(), 'primary')}
+      ${button('join', icon('join') + joinText(), 'secondary')}
+    </div>
+  </section>`
+}
+
+function modal(title, content) {
+  dialog.innerHTML = `${button('close', icon('close'), 'close plain', `aria-label="${closeText()}"`)}
+    <h2 id="dialog-title">${title}</h2>${content}`
+  dialog.showModal()
+}
+
+function entryForm(join, code = '') {
+  modal(join ? joinText() : createText(), `<form>
+      <label>${t('Your nickname','暱稱')}
+        <input name="name" value="${escape(sessionStorage.nickname || '')}" required autofocus maxlength="18" autocomplete="nickname" placeholder="${t('Enter your name','輸入暱稱')}">
+      </label>
+      ${join ? `<label>${t('Room code','房間編號')}
+        <input name="code" value="${escape(code.slice(0,6))}" required minlength="6" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="ABC234">
+      </label>` : `<p>${t('Share the room code with three friends to start playing.','開房後，分享房間編號邀請三位朋友。')}</p>`}
+      <div class="error" role="alert"></div>
+      <button class="primary" type="submit">${join ? joinText() : createText()}</button>
+    </form>`)
+}
+
+function rules() {
+  modal(rulesText(), `<div class="rules">
+    <h3>${t('Gather four players','四人開局')}</h3>
+    <p>${t('Create a room and share its code or link with three friends. The host starts once all seats are filled. Refresh this tab to reconnect.','開房後，分享編號或連結給三位朋友。齊人後由房主開始。在同一分頁重新整理即可重新連線。')}</p>
+    <h3>${t('Build five sets and a pair','五組面子加一對眼')}</h3>
+    <p>${t('Make a run of three consecutive numbers in one suit, three matching tiles, or a kong of four. Winds and dragons cannot form runs.','同一花色的連續三張為順子，三張相同為刻子，四張相同可開槓。字牌不能組成順子。')}</p>
+    <div class="examples">${[[0,1,2],[13,13,13],[31,31]].map(group => `<div>${group.map(v => tile(v,zh)).join('')}</div>`).join('')}</div>
+    <h3>${t('Draw and discard','摸牌與打牌')}</h3>
+    <p>${t('Each player gets 16 tiles. East draws first, then play moves counterclockwise. Tap a tile to raise it. Tap it again to discard, or tap another tile to change your selection.','每人十六張，東家先摸，逆時針輪流摸打。點一下選牌，再點同一張牌打出，或點另一張牌改選。')}</p>
+    <h3>${t('Claim or pass','上、碰、槓、食糊')}</h3>
+    <p>${t('Only the next player can chow. A win beats a pung or kong, which beat a chow. A kong draws a replacement. Two or three players can win on one discard or rob the same added kong. Each gets the matching bonus. The payer owes each winner separately.','只有下家可以上牌。食糊優先，其次碰或槓，最後上牌。開槓後補牌。同一張出銃牌或加槓牌可一炮雙響或三響。每位贏家各加相應番數，由同一家分別付款。')}</p>
+    <h3>${t('Flower steals · 搶花','搶花與相公')}</h3>
+    <p>${t('With six flowers against one, draw the last flower to claim 七搶一. If another player already has seven, you can take their seven with the last flower (一搶七) when enabled. Revealing it instead gives them 七搶一. The loser pays the winner. The winner must draw a replacement to reach 17 tiles. An empty wall means a draw.','你有六花、另一家有一花，摸到尾花可七搶一。若另一家已有七花，你摸到尾花可一搶七（房主可關閉）。直接亮花會被對方七搶一。被搶者單獨付款。贏家須補足十七張，無牌可補就流局。')}</p>
+    <p>${t('Flowers normally replace automatically. When one seat has all six or seven exposed flowers, you may be offered Hide. This keeps the flower private. You can only draw and discard for the rest of this hand and can still lose points.','一般自動補花。當六或七張已亮的花都在同一家，摸花時可選「藏花」。花留在暗手，今鋪相公，只能摸打，不能食糊，仍要付分。')}</p>
+    <h3>${t('Declare ready · 叮','叮')}</h3>
+    <p>${t('Select a gold-marked tile and choose Ding to preview your waits. Confirm to discard and lock your hand. You can still win or pass, but can only discard the new draw. No more chows, pungs or kongs.','選有金點的牌，再按「叮」預覽叫糊牌。確認後打出該牌，不能轉章或上碰槓。仍可食糊或過，否則摸乜打乜。')}</p>
+    <h3>${t('Scoring · 拉數','計分及拉數')}</h3>
+    <p>${t('Seven pairs with a pung, thirteen orphans and sixteen unconnected are also valid. Each payer owes 5 base points plus the listed fan. The host can review awards before redealing. Self-draw charges each opponent.','哩咕哩咕、十三么及十六不搭亦可食糊。每家底分 5 加番數，自摸三家各付全數。房主可在下一鋪前核對牌型。')}</p>
+    ${settingsButton()}
+    <p>${t('Beat the same player again and add 1.5 times their previous balance, rounded up. A direct reversal halves the old balance, rounded down. Old pulls between co-winners settle in full. Draws preserve pulls. Three pulls settle automatically.','再食同一家，舊數乘 1.5 向上取整，再加今鋪。反食或自摸，舊數踢半向下取整。轉贏家時其餘舊數全結，同一贏家食另一家則舊數不變。多響贏家之間的舊數全結。流局照拉，三口自動斬拉。')}</p>
+    </div>`)
+}
+
+function settingsButton() {
+  const label = room?.settings?.custom ? t('Custom scores','自訂番數') : t('Scoring table','番數表')
+  const edit = room && room.host === room.seat && (!room.game || room.game.result)
+  return button('settings',icon('book') + label + (edit ? t(' · Advanced',' · 進階設定') : ''),'plain settings')
+}
+
+function lobby() {
+  const host = room.seat === room.host
+  const count = room.names.filter(Boolean).length
+  return `<section class="panel lobby">
+    <h2>${t('Private room','私人房間')}</h2>
+    <div class="invite">
+      ${button('code', room.code + icon('copy'),'plain code', `title="${t('Copy code','複製編號')}"`)}
+      ${button('link',icon('link') + t('Copy link','複製連結'),'secondary small')}
+    </div>
+    <div class="player-count">${t('Players','玩家')} <b>${count} / 4</b></div>
+    ${room.names.map((player,i) => `<div class="seat">
+        <b class="wind">${wind(i)}</b>
+        ${player ? `<strong>${name(i)}</strong>${room.seat === i ? t('(you)','（你）') : ''}
+        ${i === room.host ? `<small>${t('Host','房主')}</small>` : host ? removeButton(i) : ''}` : `<span>${t('Waiting for a player…','等待玩家…')}</span>`}
+      </div>`).join('')}
+    ${settingsButton()}
+    ${host ? button('start',t('Start game','開始遊戲'),'primary wide',count < 4 ? 'disabled' : '') :
+      `<p>${t('Waiting for the host to start…','等待房主開始…')}</p>`}
+    ${button('leave',icon('leave') + leaveText(),'plain leave')}
+  </section>`
+}
+
+function removeButton(i) {
+  return button('remove', icon('close'), 'plain remove', `data-index="${i}" aria-label="${t('Remove','移除')} ${name(i)}"`)
+}
+
+function tiles(list) {
+  return list.map(v => tile(v,zh)).join('')
+}
+
+function seatView(player,i) {
+  const g = room.game
+  const pos = ['bottom','right','top','left'][(i-room.seat+4)%4]
+  const groups = player.melds.map(m => `<div>${tiles(m.tiles ?? Array(4).fill(null))}</div>`).join('')
+  return `<div class="place ${pos} ${i === g.turn && !g.claiming ? 'active' : ''}">
+    <div class="player">
+      <b class="wind">${wind(i)}</b>
+      ${player.ding ? '<b class="ding-badge">叮</b>' : ''}
+      ${i === room.seat && g.dead ? '<b class="ding-badge">相公</b>' : ''}
+      <strong>${name(i)}</strong>
+      ${i !== room.seat ? `<span>${icon('tile')}${player.count}</span>` : ''}
+      ${i !== room.seat && room.seat === room.host ? removeButton(i) : ''}
+    </div>
+    <div class="sets">${groups}<div>${tiles(player.flowers)}</div></div>
+    <div class="discards">${player.discards.map((v,j) => tile(v,zh,
+      (j === player.dingIndex ? 'declared ' : '') +
+      (i === g.last?.seat && j === player.discards.length-1 ? 'latest' : ''))).join('')}</div>
+  </div>`
+}
+
+function canDiscard() {
+  const g = room.game
+  return !g.result && !g.claiming && !g.decidingFlower && room.seat === g.turn
+}
+
+function turnHint() {
+  const g = room.game
+  if (g.dead) return selected === undefined ? t('Dead hand · Discard a tile','相公 · 請打牌') : t('Tap again to discard','再點一下打出')
+  if (selected === undefined && g.players[room.seat].ding) return t('Ding · Discard the new draw','已叮 · 摸乜打乜')
+  if (selected === undefined && g.dingOptions.length) return t('Gold dots mark Ding options','金點表示可打出該牌叮')
+  if (readyOption()) return t('Tap again to discard or','再點出牌，或')
+  return selected === undefined
+    ? t('Your turn · Select a tile','輪到你 · 請選牌')
+    : t('Tap the raised tile again to discard','再點一下已選的牌打出')
+}
+
+function readyOption() {
+  const g = room.game
+  return g.dingOptions.find(o => o.discard === g.players[room.seat].hand[selected])
+}
+
+function dingButton() {
+  return readyOption() ? button('preview', t('Ding · 叮','叮'), 'gold') : ''
+}
+
+function previewDing() {
+  const { discard, waits } = readyOption()
+  modal(t('Declare Ding','宣告叮'), `
+    <p>${t('Discard ','打出')}${label(discard,zh)}${t(' and wait for','，叫糊牌如下')}</p>
+    <div class="reveal">${tiles(waits)}</div>
+    <p>${t('These tiles may already be held by others. Your hand locks for this deal. You can only discard the new draw or win.','叫糊牌可能已在其他玩家手上。叮後不能轉章或上碰槓，只可摸乜打乜或食糊。')}</p>
+    ${button('ding',t('Discard and declare','打出並叮'),'primary wide')}
+    ${button('close',t('Cancel','取消'),'plain leave')}`)
+}
+
+function flowerPrompt() {
+  const g = room.game
+  const { type, from } = g.options[0]
+  const risk = g.options.find(o => o.type === 'reveal')?.risk
+  const flower = g.players[room.seat].hand.at(-1)
+  const claim = type === 'oneRob' || type === 'sevenRob'
+  const warning = !g.remaining && (risk !== undefined || claim)
+    ? t('No replacement left. Stealing ends in a draw.','無牌可補，搶花即流局。')
+    : risk !== undefined
+    ? t(`Reveal and ${name(risk)} wins from you.`,`亮花即被 ${name(risk)} 七搶一。`)
+    : claim
+    ? t(`Steal from ${name(from)} and draw tile 17 to win.`,`搶 ${name(from)} 的花，補足十七張即食糊。`)
+    : t('Six flowers in one hand. Hiding forfeits your win.','一家已有六花。藏花後今鋪不能食糊。')
+  return `<div class="flower-prompt" role="status">${tile(flower,zh)}<span>${warning}</span></div>`
+}
+
+function controls() {
+  const g = room.game
+  const own = g.players[room.seat]
+  const locked = own.ding && own.hand.at(-1) < 34
+  const actions = {
+    reveal: t('Reveal','亮花'), hide: t('Hide · 相公','藏花 · 相公'),
+    sevenRob: t('Steal · 七搶一','七搶一'), oneRob: t('Steal · 一搶七','一搶七'),
+    win: g.last?.rob ? t('Rob kong','搶槓') : t('Win','食糊'), chow: t('Chow','上'), pung: t('Pung','碰'), kong: t('Kong','槓'),
+    concealed: t('Kong','暗槓'), add: t('Add kong','加槓'), pass: t('Pass','過'),
+  }
+  const choices = g.options.map(({type,use,tile: v},i) => {
+    const preview = type === 'chow' ? tiles(use) : v !== undefined ? tile(v,zh) : ''
+    return button('choose',actions[type] + preview,type === 'pass' || type === 'hide' || (type === 'reveal' && i > 0) ? 'outline' : 'gold',`data-index="${i}"`)
+  }).join('')
+  const hint = g.claiming ? t('Waiting for claims…','等待其他玩家…') :
+    canDiscard() ? turnHint() : t(`${name(g.turn)} is choosing…`,`${name(g.turn)} 選牌中…`)
+  return `<div class="actions">
+      ${g.decidingFlower ? flowerPrompt() : g.claiming && choices ? tile(g.last.tile,zh) : `<span role="status">${hint}</span>`}
+      ${canDiscard() ? `<div id="ding">${dingButton()}</div>` : ''}
+      ${choices}
+    </div>
+    <div class="hand" style="--columns:${own.hand.length > 9 ? Math.ceil(own.hand.length/2) : own.hand.length}">${own.hand.map((v,i) => button('select',tile(v,zh),
+      `card ${canDiscard() && g.drawn && i === own.hand.length - 1 ? 'drawn' : ''} ${g.dingOptions.some(o => o.discard === v) ? 'ready' : ''}`,
+      `aria-label="${label(v,zh)}" aria-pressed="${i === selected}" data-index="${i}" ${canDiscard() && v < 34 && (!locked || i === own.hand.length-1) ? '' : 'disabled'}`)).join('')}
+    </div>`
+}
+
+function scoreboard() {
+  const { ledger, totals, payments } = room.score
+  const reasons = { half: t('Reversal','踢半'), full: t('Settled','全結'), cut: t('Third pull','三口斬拉'), end: t('Closed','埋單') }
+  const signed = amount => amount > 0 ? '+' + amount : amount
+  const lines = entries => entries.map(({from,to,count,amount,reason}) => `<li>
+    <span>${name(from)} → ${name(to)}</span>
+    <small>${reason ? reasons[reason] : count + t(count === 1 ? ' pull' : ' pulls',' 口')}</small><b>${amount}</b>
+  </li>`).join('')
+  return `<div class="scores">
+    <h3>${t('Open pulls · 拉數','拉數')}</h3>
+    <ul>${lines(ledger.pulls) || `<li>${t('No open pulls','沒有未結拉數')}</li>`}</ul>
+    ${payments.length ? `<h3>${t('Settled this hand','今鋪已結')}</h3><ul>${lines(payments)}</ul>` : ''}
+    <table>
+      <thead><tr><th>${t('Player','玩家')}</th><th>${t('Settled','已結')}</th><th>${t('If settled now','現時埋單')}</th></tr></thead>
+      <tbody>${totals.map((total,i) => `<tr><td>${name(i)}</td><td>${signed(ledger.settled[i])}</td><td><b>${signed(total)}</b></td></tr>`).join('')}</tbody>
+    </table>
+  </div>`
+}
+
+function handPoints(seat) {
+  const { base, lines, fan, extra, value, reviewed } = room.score.byWinner[seat]
+  const editable = room.host === room.seat && !room.score.closed
+  return `<div class="points">
+    <b>${t('Points per payer','每家分數')} · ${value}</b>
+    <div>${t('Base ','底 ')}${base} + ${fan} ${t('fan','番')}${extra ? ' + '+extra+t(' extra',' 其他番') : ''}</div>
+    <details class="awards" open><summary>${reviewed ? t('Reviewed by host','房主核對') : t('Automatic scoring','自動計番')}</summary>
+      ${lines.map(line => {
+        const e = fanByKey[line.key]
+        return `<div><span>${e.zh}${t(' · '+e.en,'')}</span>
+          <b>${line.count > 1 ? line.count+' × '+line.value+' = ' : ''}${line.total}</b></div>`
+      }).join('')}
+    </details>
+    ${editable ? `${button('review',t('Review awards','核對牌型'),'secondary small',`data-index="${seat}"`)}<form class="fan" data-seat="${seat}">
+      <label>${t('Other fan','其他番')}<input name="extra" type="number" inputmode="numeric" min="0" max="9999" value="${extra}" required></label>
+      <button class="secondary small" type="submit">${t('Apply','更新')}</button>
+    </form>` : ''}
+  </div>`
+}
+
+function winningHands() {
+  const g = room.game
+  const { type, winner, winners, from, flower, reason, rob } = g.result
+  if (type === 'draw') return `<h2>${t('Draw','流局')}</h2>${reason === 'noReplacement'
+    ? `<p>${t('No replacement left after the flower steal.','搶花後無牌可補，未足十七張。')}</p>` : ''}`
+  const title = winners
+    ? (winners.length === 2 ? t('Two winners · 一炮雙響','一炮雙響') : t('Three winners · 一炮三響','一炮三響'))
+    : name(winner) + t(' wins!',' 食糊！')
+  const source = flower ? fanByKey[flower].zh + t(' · Paid by ',' · 付款：') + name(from)
+    : winner === from ? t('Self-drawn','自摸')
+    : (rob ? t('Robbed kong from ','搶槓：') : t('Discarded by ','出銃：')) + name(from)
+  return `<h2>${title}</h2><p>${source}${winners ? ' · ' + label(g.result.tile,zh) : ''}</p>
+    ${(winners ?? [winner]).map(seat => {
+      const player = g.players[seat]
+      const points = room.score.byWinner[seat]
+      return `<article>
+        ${winners ? `<h3><b class="wind">${wind(seat)}</b> ${name(seat)} <strong>+${points.value}</strong></h3>` : ''}
+        <div class="reveal">${player.melds.map(m => `<div>${tiles(m.tiles)}</div>`).join('')}${tiles(player.hand)}</div>
+        ${player.flowers.length ? `<div class="reveal">${tiles(player.flowers)}</div>` : ''}
+        ${winners ? `<details class="breakdown" data-seat="${seat}"><summary>${t('Score breakdown','計分明細')} · ${points.fan + points.extra} ${t('fan','番')}</summary>
+          ${handPoints(seat)}</details>` : handPoints(seat)}
+      </article>`
+    }).join('')}`
+}
+
+function result() {
+  return `<section class="panel outcome">
+    ${winningHands()}
+    ${scoreboard()}
+    ${settingsButton()}
+    ${room.seat === room.host ? `<div class="next-hand">
+      ${room.score?.ledger.pulls.length ? button('settle',t('Settle pulls','埋單結清'),'secondary') : ''}
+      ${button('start',t('Next hand','下一鋪'),'primary')}
+    </div>` : `<p>${t('Waiting for the host…','等待房主…')}</p>`}
+    ${button('leave',leaveText(),'plain leave')}
+  </section>`
+}
+
+function table() {
+  const g = room.game
+  if (g.result) return result()
+  return `<section class="table">
+    <div class="bar">${button('code',room.code + icon('copy'),'plain')}${room.score ? button('ledger',t('Points · 拉數','分數 · 拉數'),'plain') : ''}${button('leave',icon('leave') + leaveText(),'plain')}</div>
+    <div class="felt">
+      ${g.players.map(seatView).join('')}
+      <div class="compass"><strong>${g.remaining}</strong>${t('tiles left','剩餘張數')}</div>
+    </div>
+    <div id="rack">${controls()}</div>
+  </section>`
+}
+
+function render() {
+  document.body.classList.toggle('playing', !!room?.game)
+  main.innerHTML = !room ? home() : room.game ? table() : lobby()
+}
+
+function errorText(error) {
+  return ({
+    expired: t('Your seat is no longer active.','座位已失效。'),
+    missing: t('Room not found. Check the code.','找不到房間，請檢查編號。'),
+    full: t('This room is full.','房間已滿。'),
+    name: t('Enter a valid nickname.','請輸入有效的暱稱。'),
+    duplicate: t('That nickname is taken.','此暱稱已被使用。'),
+    stale: t('The table changed. Please try again.','牌局已更新，請再試。'),
+  })[error] || t('Connection problem. Please try again.','連線出現問題，請再試。')
+}
+
+function reset() {
+  if (session) sessionStorage.removeItem('seat:' + session.code)
+  history.replaceState(null, '', '/')
+  room = session = selected = undefined
+  offline = false
+  dialog.close()
+  render()
+}
+
+function syncLater(delay) {
+  clearTimeout(timer)
+  if (session) timer = setTimeout(() => request('read'), delay)
+}
+
+async function request(action, extra = {}) {
+  const polling = action === 'read'
+  if (sending || (polling && (!session || pendingRead))) return
+  // A background read must never swallow a click or overwrite a newer move.
+  clearTimeout(timer)
+  const controller = new AbortController()
+  if (polling) pendingRead = controller
+  else {
+    pendingRead?.abort()
+    pendingRead = undefined
+    sending = true
+  }
+  const submit = !polling && dialog.querySelector('[type=submit]')
+  if (submit) submit.disabled = true
+  const g = room?.game
+  try {
+    const response = await fetch('/api/room', {
+      method: 'POST', headers: { 'Content-Type':'application/json' },
+      body: JSON.stringify({ action, ...session, version:room?.version, move:g?.move, number:g?.number, ...extra }),
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
+    })
+    const data = await response.json()
+    if (controller.signal.aborted) return
+    if (data.left) return reset()
+    if (data.error === 'missing' || data.error === 'expired') {
+      if (session) reset()
+    }
+    if (data.error === 'busy') throw new Error()
+    if (data.error) {
+      const output = dialog.querySelector('.error')
+      if (output) output.textContent = errorText(data.error)
+      else notify(errorText(data.error))
+      return
+    }
+    if (!response.ok || !data.code) throw new Error()
+    if (offline) notify(t('Reconnected','已重新連線'))
+    offline = false
+    if (data.token) {
+      session = { code:data.code, token:data.token }
+      sessionStorage.setItem('seat:' + data.code, data.token)
+      sessionStorage.nickname = extra.name
+      history.replaceState(null,'','/?room=' + data.code)
+      dialog.close()
+    }
+    if (room?.version === data.version) return
+    // Allow an existing table on the previous server version to finish its game.
+    if (data.game) data.game.dingOptions ??= []
+    if (action === 'settings' || action === 'review') {
+      dialog.close()
+      notify(action === 'review' ? t('Hand updated','今鋪已更新') : t('Saved for the next deal','已儲存，下一鋪生效'))
+    } else if (dialog.querySelector('#editor') &&
+        (data.game?.number !== room?.game?.number || data.game?.settled !== room?.game?.settled ||
+         JSON.stringify(data.settings) !== JSON.stringify(room?.settings))) dialog.close()
+    if (dialog.querySelector('[data-action=ding]') || (dialog.querySelector('.scores') && (!data.game || data.game.result))) dialog.close()
+    selected = undefined
+    room = data
+    render()
+    if (action === 'review' || action === 'score') {
+      const details = main.querySelector(`.breakdown[data-seat="${extra.winner}"]`)
+      if (details) details.open = true
+    }
+    if (room.game && (canDiscard() || room.game.options.length || room.game.result)) chime()
+  } catch {
+    if (controller.signal.aborted) return
+    if (polling) {
+      if (!offline) notify(t('Connection lost. Reconnecting…','連線中斷，正在重新連線…'))
+      offline = true
+    } else {
+      const output = dialog.querySelector('.error')
+      if (output) output.textContent = errorText()
+      else notify(errorText())
+    }
+  } finally {
+    if (!controller.signal.aborted) {
+      pendingRead = undefined
+      sending = false
+      if (submit) submit.disabled = false
+      syncLater(offline ? 4000 : room?.game && !room.game.result ? 1250 : 2000)
+    }
+  }
+}
+
+main.addEventListener('input', e => {
+  if (e.target.name !== 'extra') return
+  const changed = e.target.valueAsNumber !== room.score.byWinner[e.target.form.dataset.seat].extra
+  for (const form of main.querySelectorAll('.fan')) {
+    if (form === e.target.form) continue
+    for (const field of form.elements) field.disabled = changed
+  }
+  for (const btn of main.querySelectorAll('.next-hand button, [data-action=review], [data-action=settings]')) btn.disabled = changed
+})
+
+main.addEventListener('submit', e => {
+  e.preventDefault()
+  if (e.target.matches('.fan')) request('score', { winner:Number(e.target.dataset.seat), extraFan:Number(e.target.elements.extra.value) })
+})
+
+dialog.addEventListener('submit', e => {
+  e.preventDefault()
+  if (e.target.id === 'editor') return
+  const fields = Object.fromEntries(new FormData(e.target))
+  const join = 'code' in fields
+  if (join) fields.code = fields.code.trim().toUpperCase()
+  request(join ? 'join' : 'create', fields)
+})
+
+async function copy(link) {
+  const value = link ? location.origin + '/?room=' + room.code : room.code
+  try {
+    await navigator.clipboard.writeText(value)
+    notify(link ? t('Invite link copied','已複製連結') : t('Room code copied','已複製編號'))
+  } catch {
+    modal(t('Copy invite','複製邀請'), `<input readonly value="${value}">`)
+    dialog.querySelector('input').select()
+  }
+}
+
+// Holding Enter should only select the tile, never confirm it by key repeat.
+document.addEventListener('keydown', e => {
+  if (e.repeat && e.key === 'Enter' && e.target.matches('.card')) e.preventDefault()
+})
+
+document.addEventListener('click', e => {
+  const target = e.target.closest('button[data-action]')
+  if (!target) return
+  if (!audio && window.AudioContext) audio = new AudioContext()
+  const index = Number(target.dataset.index)
+  const action = target.dataset.action
+  switch (action) {
+    case 'sound':
+      sound = !sound
+      localStorage.sound = sound ? 'on' : 'off'
+      nav()
+      chime()
+      break
+    case 'language':
+      zh = !zh
+      localStorage.language = zh ? 'zh' : 'en'
+      nav()
+      render()
+      break
+    case 'rules': rules(); break
+    case 'settings': case 'review':
+      dialog.close()
+      openEditor({ dialog, modal, room, t, review: action === 'review', winner:index, save: request })
+      break
+    case 'ledger': modal(t('Table points','枱面分數'),scoreboard()); break
+    case 'settle':
+      if (confirm(t('Settle all open pulls at full value and lock this hand’s points?','全數結清所有拉數並鎖定今鋪分數？'))) request('settle')
+      break
+    case 'preview': previewDing(); break
+    case 'ding':
+      dialog.close()
+      request('ding', { index:selected })
+      break
+    case 'close': dialog.close(); break
+    case 'create': case 'join': entryForm(action === 'join'); break
+    case 'code': case 'link': copy(action === 'link'); break
+    case 'select':
+      if (sending || !canDiscard()) break
+      if (selected === index) {
+        request('discard', { index })
+        break
+      }
+      selected = index
+      document.querySelectorAll('.card').forEach((card,i) => card.setAttribute('aria-pressed', String(i === index)))
+      document.querySelector('.actions [role=status]').textContent = turnHint()
+      document.querySelector('#ding').innerHTML = dingButton()
+      break
+    case 'remove': case 'leave': {
+      const question = action === 'leave' ? leaveText() + '?' : t('Remove ','移除 ') + room.names[index] + '?'
+      const warning = room.game ? t('This ends play and clears the group’s points.','此操作會結束牌局並清除全枱分數。') : ''
+      if (confirm(question + ' ' + warning)) request(action, { target:index })
+      break
+    }
+    case 'start': case 'choose':
+      if (action === 'choose' && room.game.options[index]?.type === 'hide' &&
+          !confirm(t('Keep this flower hidden? You can only draw and discard for the rest of the hand. You cannot win and can still lose points.','確定藏花相公？今鋪只能摸打，不能食糊或上碰槓，仍要付分。'))) break
+      request(action, { index })
+      break
+  }
+})
+
+nav()
+render()
+if (invite) {
+  const token = sessionStorage.getItem('seat:' + invite)
+  if (token) {
+    session = { token, code:invite }
+    request('read')
+  } else entryForm(true,invite)
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && session) request('read')
+})
