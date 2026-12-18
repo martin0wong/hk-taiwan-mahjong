@@ -1,6 +1,6 @@
 # HK Taiwan Mahjong · first playable design
 
-Four friends, four browsers, one private table. Someone shares a code in their existing group chat. No installation, accounts, matchmaking, spectators, money, or computer seats.
+One private table for one to four friends. Share a room code in an existing group chat or fill empty seats with bots. No installation, accounts, matchmaking, spectators or money.
 
 ## Feasibility
 
@@ -25,11 +25,26 @@ Use [港式台牌](https://mahjonglogbook.com/guides/hk-taiwanese-mahjong-rules/
 - The [scoring review sheet](SCORING.md) documents special hands, the chart, assumptions and pairwise 拉數. A deal snapshots the room’s values. The server scores all legal decompositions, prices the highest one and lets the host review counts before settlement. Corrections recompute from the prior hand. Changing the group starts a fresh score.
 - Confirm the reserve, passed-claim restrictions, stacking and dealer streaks with the group.
 
+## Bot decisions
+
+The server gives a bot the same seat-specific view a human gets. It can see its own hand, public discards, exposed melds, flowers, declarations, remaining tile count, fan prices and open pulls. It cannot see the wall order or another player's concealed tiles. The game engine validates every bot action.
+
+All levels accept wins, including shared wins, robbed kongs and flower steals. If revealing a flower gives another player 七搶一 and the bot cannot claim 一搶七, it hides the flower. Bots call chow or pung to reduce the estimated distance to a win and take kongs that preserve or improve that distance. They declare 叮 when they have a live wait.
+
+1. Count each distinct discard once. Keep live waits whenever possible. Otherwise keep the choices closest to completing five sets and a pair or seven pairs and a pung. The engine recognizes all special hands for waits and wins. The bot does not plan toward thirteen orphans or sixteen unconnected from a distance.
+2. Before ready, count unseen draws that would improve the hand. Use a typical 20-point hand, discounted by distance, to estimate their value. When ready, project each live winning tile as a self-draw and as a discard from each opponent. Use the room's actual fan prices and the change in settled-now totals. Discount opponent discards to 40% because they can keep the tile.
+3. Subtract estimated deal-in cost separately for each opponent. Readiness rises with 叮, exposed groups and a dwindling wall. A tile's visibility, potential runs and appearance in that player's discards affect the estimate. An old 21-point pull adds 11 points to the swing either way. A repeat carries 32 into the next debt, while a reversal settles only 10 of the old 21. Unrelated balances have no marginal cost when paid in full.
+4. Sort by estimated value. Easy rounds down at the 25th percentile, Medium takes the median and Hard rounds up at the 75th percentile. Split an even median randomly and randomize tied choices. A forced discard is the same at every level.
+
+These estimates rank immediate choices. They do not model a full match, simultaneous future winners or every possible future claim. Use the local benchmark to compare both win frequency and points per hand when tuning the weights.
+
 ## Architecture
 
 Serve static HTML, CSS, SVG and JavaScript with one Node endpoint. Use a memory store on one local process and a shared [Redis REST database](https://upstash.com/docs/redis/features/restapi) on Vercel. Each room has a short-lived record. Conditionally replace its previous value in a single atomic operation. Re-evaluate racing moves against the latest state. A deal identifier and move number prevent stale discards. Responses contain only public state and the caller's private hand and legal choices. The invite code allows joining, never taking over a seat.
 
 Use periodic reads for the first playtest. At a two-second interval a full table would make 7,200 reads per hour before moves. Measure latency, command count and function usage before public launch. For larger traffic, send a room-changed signal over a private subscription, then fetch a seat-specific view. [Vercel WebSockets](https://vercel.com/changelog/websocket-support-is-now-in-public-beta) are another option with function lifetime and cross-instance coordination to handle. Always resync from storage on reconnect.
+
+Bot rooms store the next move deadline in the same record. After 800 ms, the next authenticated poll advances one visible move or collects bot responses to a shared discard. Concurrent polls compete for one conditional write. Human choices remain pending until resolved by the normal claim rules. Bots pause when nobody is polling and resume on reconnect. No extra worker or service is required.
 
 Before wider release, add request throttling, abuse controls, disconnected-seat recovery across devices, a host handoff on timeout and cleanup for deserted seats. Validate with four separate mobile clients over a high-latency network. Never log seat secrets, request bodies or the wall.
 

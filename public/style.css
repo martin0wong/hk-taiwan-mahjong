@@ -23,7 +23,7 @@ button {
   display:inline-flex;align-items:center;justify-content:center;gap:10px;
   transition:background .16s,box-shadow .16s,transform .16s;
 }
-button:focus-visible, input:focus-visible {outline:3px solid #cf8831;outline-offset:3px}
+button:focus-visible, input:focus-visible, select:focus-visible {outline:3px solid #cf8831;outline-offset:3px}
 button svg {flex:none}
 button:disabled {cursor:default}
 button:not(:disabled):active {transform:translateY(2px)}
@@ -121,6 +121,14 @@ form .primary,.wide {width:100%;margin-top:22px}
 .wind {font-family:var(--serif);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:#fff8e2;background:var(--jade);flex:none}
 .seat strong,.player strong {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
 .seat small,.remove {margin-left:auto;color:var(--red);font-weight:600}
+.bot-level {
+  margin-left:auto;min-height:36px;padding:0 8px;border-radius:8px;cursor:pointer;
+  background:#fffdf7;color:var(--jade);border:1px solid #b9a77f;font:inherit;font-size:15px;font-weight:600;
+}
+.bot-level:hover {border-color:var(--jade)}
+.bot-level + .remove {margin-left:0}
+.bot-settings {margin:18px auto 0;max-width:370px}
+.bot-settings summary {font-size:15px;font-weight:600;text-align:center;cursor:pointer}
 .remove {width:32px}
 .lobby p,.outcome p {text-align:center;margin:18px auto 0}
 .leave {display:flex;margin:14px auto -12px}
