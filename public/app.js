@@ -1,6 +1,7 @@
 import { fanByKey } from './fan.js'
 import { openEditor } from './editor.js'
 import { icon, tile, label } from './art.js'
+import { tableCues, unlockSound, playCues, muteSound } from './sounds.js'
 
 const header = document.querySelector('header')
 const main = document.querySelector('main')
@@ -9,13 +10,13 @@ const toast = document.querySelector('#toast')
 const invite = new URLSearchParams(location.search).get('room')?.toUpperCase()
 let zh = localStorage.language === 'zh'
 let sound = localStorage.sound !== 'off'
-let room, selected, timer, toastTimer, audio, session
+let room, selected, timer, toastTimer, session
 let sending = false
 let offline = false
 let pendingRead
 const t = (en, tc) => zh ? tc : en
 const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const name = i => escape(room.names[i])
+const name = i => escape(room.bots?.[i] && zh ? room.names[i].replace('Bot ','電腦 ') : room.names[i])
 const wind = i => '東南西北'[(i - (room.game?.dealer ?? room.host) + 4) % 4]
 const button = (action, text, style = '', attrs = '') =>
   `<button class="${style}" data-action="${action}" ${attrs}>${text}</button>`
@@ -29,18 +30,6 @@ function notify(message) {
   clearTimeout(toastTimer)
   toast.textContent = message
   toastTimer = setTimeout(() => toast.textContent = '', 3300)
-}
-
-function chime() {
-  if (!sound || !audio) return
-  const osc = audio.createOscillator()
-  const gain = audio.createGain()
-  osc.frequency.value = 740
-  gain.gain.value = .08
-  gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .25)
-  osc.connect(gain).connect(audio.destination)
-  osc.start()
-  osc.stop(audio.currentTime + .25)
 }
 
 function nav() {
@@ -85,7 +74,7 @@ function entryForm(join, code = '') {
       </label>
       ${join ? `<label>${t('Room code','房間編號')}
         <input name="code" value="${escape(code.slice(0,6))}" required minlength="6" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="ABC234">
-      </label>` : `<p>${t('Share the room code with three friends to start playing.','開房後，分享房間編號邀請三位朋友。')}</p>`}
+      </label>` : `<p>${t('Invite friends or add bots to fill the other three seats.','開房後，邀請朋友或加入電腦玩家補位。')}</p>`}
       <div class="error" role="alert"></div>
       <button class="primary" type="submit">${join ? joinText() : createText()}</button>
     </form>`)
@@ -94,7 +83,7 @@ function entryForm(join, code = '') {
 function rules() {
   modal(rulesText(), `<div class="rules">
     <h3>${t('Gather four players','四人開局')}</h3>
-    <p>${t('Create a room and share its code or link with three friends. The host starts once all seats are filled. Refresh this tab to reconnect.','開房後，分享編號或連結給三位朋友。齊人後由房主開始。在同一分頁重新整理即可重新連線。')}</p>
+    <p>${t('Share the room code or link with friends. The host can fill empty seats with bots and change their difficulty between hands. Start once all four seats are filled. Refresh this tab to reconnect.','開房後，分享編號或連結給朋友。房主可加入電腦玩家補位，每鋪之間可調整難度。齊人後由房主開始。在同一分頁重新整理即可重新連線。')}</p>
     <h3>${t('Build five sets and a pair','五組面子加一對眼')}</h3>
     <p>${t('Make a run of three consecutive numbers in one suit, three matching tiles, or a kong of four. Winds and dragons cannot form runs.','同一花色的連續三張為順子，三張相同為刻子，四張相同可開槓。字牌不能組成順子。')}</p>
     <div class="examples">${[[0,1,2],[13,13,13],[31,31]].map(group => `<div>${group.map(v => tile(v,zh)).join('')}</div>`).join('')}</div>
@@ -120,6 +109,18 @@ function settingsButton() {
   return button('settings',icon('book') + label + (edit ? t(' · Advanced',' · 進階設定') : ''),'plain settings')
 }
 
+function botLevel(i) {
+  const level = room.bots?.[i]
+  const labels = {easy:t('Easy','簡單'), medium:t('Medium','中等'), hard:t('Hard','困難')}
+  if (room.seat !== room.host) return level ? `<small>${labels[level]}</small>` : ''
+  const label = level ? name(i) + t(' difficulty',' 難度') : t('Add bot','加入電腦')
+  return `<select class="bot-level" data-index="${i}" aria-label="${wind(i)} · ${label}">
+    ${level ? '' : `<option disabled selected value="">＋ ${label}</option>`}
+    ${Object.entries(labels).map(([key,text]) =>
+      `<option value="${key}" ${key === level ? 'selected' : ''}>${text}</option>`).join('')}
+  </select>`
+}
+
 function lobby() {
   const host = room.seat === room.host
   const count = room.names.filter(Boolean).length
@@ -133,7 +134,9 @@ function lobby() {
     ${room.names.map((player,i) => `<div class="seat">
         <b class="wind">${wind(i)}</b>
         ${player ? `<strong>${name(i)}</strong>${room.seat === i ? t('(you)','（你）') : ''}
-        ${i === room.host ? `<small>${t('Host','房主')}</small>` : host ? removeButton(i) : ''}` : `<span>${t('Waiting for a player…','等待玩家…')}</span>`}
+        ${room.bots?.[i] ? botLevel(i) : ''}
+        ${i === room.host ? `<small>${t('Host','房主')}</small>` : host ? removeButton(i) : ''}`
+        : `<span>${t('Open seat','空位')}</span>${botLevel(i)}`}
       </div>`).join('')}
     ${settingsButton()}
     ${host ? button('start',t('Start game','開始遊戲'),'primary wide',count < 4 ? 'disabled' : '') :
@@ -150,20 +153,29 @@ function tiles(list) {
   return list.map(v => tile(v,zh)).join('')
 }
 
+function concealedRow(count, drawn) {
+  const label = t(`${count} concealed tiles`, `${count} 張暗牌`)
+  return `<div class="concealed${drawn ? ' has-draw' : ''}" role="img" aria-label="${label}">
+    ${tile(null,zh).repeat(count)}
+  </div>`
+}
+
 function seatView(player,i) {
   const g = room.game
   const pos = ['bottom','right','top','left'][(i-room.seat+4)%4]
   const groups = player.melds.map(m => `<div>${tiles(m.tiles ?? Array(4).fill(null))}</div>`).join('')
   return `<div class="place ${pos} ${i === g.turn && !g.claiming ? 'active' : ''}">
-    <div class="player">
-      <b class="wind">${wind(i)}</b>
-      ${player.ding ? '<b class="ding-badge">叮</b>' : ''}
-      ${i === room.seat && g.dead ? '<b class="ding-badge">相公</b>' : ''}
-      <strong>${name(i)}</strong>
-      ${i !== room.seat ? `<span>${icon('tile')}${player.count}</span>` : ''}
-      ${i !== room.seat && room.seat === room.host ? removeButton(i) : ''}
+    ${i === room.seat ? '' : concealedRow(player.count, i === g.turn && g.drawn && !g.claiming)}
+    <div class="seat-info">
+      <div class="player">
+        <b class="wind">${wind(i)}</b>
+        ${player.ding ? '<b class="ding-badge">叮</b>' : ''}
+        ${i === room.seat && g.dead ? '<b class="ding-badge">相公</b>' : ''}
+        <strong>${name(i)}</strong>
+        ${i !== room.seat && room.seat === room.host ? removeButton(i) : ''}
+      </div>
+      <div class="sets">${groups}<div>${tiles(player.flowers)}</div></div>
     </div>
-    <div class="sets">${groups}<div>${tiles(player.flowers)}</div></div>
     <div class="discards">${player.discards.map((v,j) => tile(v,zh,
       (j === player.dingIndex ? 'declared ' : '') +
       (i === g.last?.seat && j === player.discards.length-1 ? 'latest' : ''))).join('')}</div>
@@ -313,9 +325,13 @@ function winningHands() {
 }
 
 function result() {
+  const bots = room.bots?.flatMap((level,i) => level ? [i] : []) ?? []
   return `<section class="panel outcome">
     ${winningHands()}
     ${scoreboard()}
+    ${bots.length ? `<details class="bot-settings"><summary>${t('Bot difficulty','電腦難度')}</summary>
+      ${bots.map(i => `<div class="seat"><b class="wind">${wind(i)}</b>${name(i)}${botLevel(i)}</div>`).join('')}
+    </details>` : ''}
     ${settingsButton()}
     ${room.seat === room.host ? `<div class="next-hand">
       ${room.score?.ledger.pulls.length ? button('settle',t('Settle pulls','埋單結清'),'secondary') : ''}
@@ -384,6 +400,7 @@ async function request(action, extra = {}) {
   const submit = !polling && dialog.querySelector('[type=submit]')
   if (submit) submit.disabled = true
   const g = room?.game
+  let delay
   try {
     const response = await fetch('/api/room', {
       method: 'POST', headers: { 'Content-Type':'application/json' },
@@ -404,6 +421,7 @@ async function request(action, extra = {}) {
       return
     }
     if (!response.ok || !data.code) throw new Error()
+    delay = data.pollAfter
     if (offline) notify(t('Reconnected','已重新連線'))
     offline = false
     if (data.token) {
@@ -426,11 +444,12 @@ async function request(action, extra = {}) {
     selected = undefined
     room = data
     render()
+    if (action === 'bot' && room.game?.result) main.querySelector('.bot-settings').open = true
     if (action === 'review' || action === 'score') {
       const details = main.querySelector(`.breakdown[data-seat="${extra.winner}"]`)
       if (details) details.open = true
     }
-    if (room.game && (canDiscard() || room.game.options.length || room.game.result)) chime()
+    if (sound) playCues(tableCues(g, room.game, room.seat))
   } catch {
     if (controller.signal.aborted) return
     if (polling) {
@@ -446,10 +465,18 @@ async function request(action, extra = {}) {
       pendingRead = undefined
       sending = false
       if (submit) submit.disabled = false
-      syncLater(offline ? 4000 : room?.game && !room.game.result ? 1250 : 2000)
+      syncLater(offline ? 4000 : room?.game && !room.game.result ? Math.max(100,delay ?? 1250) : 2000)
     }
   }
 }
+
+main.addEventListener('change', e => {
+  if (!e.target.matches('.bot-level')) return
+  const target = Number(e.target.dataset.index)
+  const level = e.target.value
+  e.target.value = room.bots?.[target] ?? ''
+  request('bot', {target,level})
+})
 
 main.addEventListener('input', e => {
   if (e.target.name !== 'extra') return
@@ -458,7 +485,7 @@ main.addEventListener('input', e => {
     if (form === e.target.form) continue
     for (const field of form.elements) field.disabled = changed
   }
-  for (const btn of main.querySelectorAll('.next-hand button, [data-action=review], [data-action=settings]')) btn.disabled = changed
+  for (const btn of main.querySelectorAll('.next-hand button, [data-action=review], [data-action=settings], .bot-level')) btn.disabled = changed
 })
 
 main.addEventListener('submit', e => {
@@ -493,8 +520,8 @@ document.addEventListener('keydown', e => {
 
 document.addEventListener('click', e => {
   const target = e.target.closest('button[data-action]')
+  if (sound && target?.dataset.action !== 'sound') unlockSound()
   if (!target) return
-  if (!audio && window.AudioContext) audio = new AudioContext()
   const index = Number(target.dataset.index)
   const action = target.dataset.action
   switch (action) {
@@ -502,7 +529,10 @@ document.addEventListener('click', e => {
       sound = !sound
       localStorage.sound = sound ? 'on' : 'off'
       nav()
-      chime()
+      if (sound) {
+        unlockSound()
+        playCues(['turn'])
+      } else muteSound()
       break
     case 'language':
       zh = !zh
@@ -539,7 +569,7 @@ document.addEventListener('click', e => {
       document.querySelector('#ding').innerHTML = dingButton()
       break
     case 'remove': case 'leave': {
-      const question = action === 'leave' ? leaveText() + '?' : t('Remove ','移除 ') + room.names[index] + '?'
+      const question = action === 'leave' ? leaveText() + '?' : t('Remove ','移除 ') + (room.bots?.[index] ? name(index) : room.names[index]) + '?'
       const warning = room.game ? t('This ends play and clears the group’s points.','此操作會結束牌局並清除全枱分數。') : ''
       if (confirm(question + ' ' + warning)) request(action, { target:index })
       break
