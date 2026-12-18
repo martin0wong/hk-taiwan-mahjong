@@ -5,10 +5,15 @@ import { bindHandInput } from '../public/hand-input.js'
 function rack() {
   const listeners = {}
   const discards = []
+  const previews = []
   const highlighted = new Set()
+  const hand = {setPointerCapture() {}}
   const cards = [0,1,2].map(index => ({
     dataset:{index:String(index)},
-    closest() { return this.disabled ? null : this },
+    closest(selector) {
+      if (selector === '.hand') return hand
+      return this.disabled ? null : this
+    },
     matches:selector => selector === ':focus-visible',
     setPointerCapture() {},
     classList:{
@@ -20,18 +25,18 @@ function rack() {
     addEventListener(type, listener) { listeners[type] = listener },
     ownerDocument:{elementFromPoint:x => cards[Math.floor(x / 30)]},
   }
-  const reset = bindHandInput(root, index => discards.push(index))
+  const reset = bindHandInput(root, index => discards.push(index), index => previews.push(index))
   function send(type, index, props = {}) {
     listeners[type]({
       type, target:cards[index], clientX:index*30+15, clientY:15, button:0,
       pointerType:'touch', isPrimary:true, pointerId:1, detail:1, ...props,
     })
   }
-  return {send, reset, cards, discards, highlighted}
+  return {send, reset, cards, discards, highlighted, previews}
 }
 
 test('mouse hover transfers the highlight and a single click discards', () => {
-  const {send, cards, discards, highlighted} = rack()
+  const {send, cards, discards, highlighted, previews} = rack()
   send('pointerover',0,{pointerType:'mouse'})
   assert.deepEqual([...highlighted],[0])
   send('pointerout',0,{pointerType:'mouse',relatedTarget:cards[1]})
@@ -41,6 +46,20 @@ test('mouse hover transfers the highlight and a single click discards', () => {
   assert.deepEqual(discards,[1])
   send('pointerout',1,{pointerType:'mouse'})
   assert.equal(highlighted.size,0)
+  assert.deepEqual(previews,[0,1,undefined])
+})
+
+test('Ding swipes can start on a dimmed card and preview only eligible cards', () => {
+  const {send, cards, discards, previews} = rack()
+  cards[0].disabled = true
+  send('pointerdown',0)
+  send('pointermove',0,{clientX:45})
+  send('pointermove',0,{clientX:75})
+  send('pointermove',0)
+  send('pointerup',0,{clientX:45})
+  send('click',1)
+  assert.deepEqual(previews,[1,2,undefined,1])
+  assert.deepEqual(discards,[])
 })
 
 test('a tap tolerates small movement and ignores the following compatibility click', () => {

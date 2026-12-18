@@ -4,6 +4,7 @@ import { choices, deal, play, tableView } from '../lib/game.js'
 import { emptyLedger, score, settleHand } from '../lib/score.js'
 import { command } from '../lib/rooms.js'
 import { read, save } from '../lib/store.js'
+import { unseenTiles } from '../public/unseen.js'
 
 function readyGame() {
   const game = deal(0,5,{wall:Array(80).fill(5)})
@@ -30,6 +31,39 @@ test('Ding waits are private, validated and based only on visible copies', () =>
   assert.ok(act(g,0,'ding',15))
   assert.equal(tableView(g,2).players[0].ding,true)
   assert.equal(g.players[0].dingIndex,0)
+})
+
+test('Ding counts use the same visible copies in the full game and private seat view', () => {
+  const g = readyGame()
+  g.players[0].hand = [0,1,2,3,4,5,9,10,11,18,19,20,22,23,27,27,33]
+  g.players[0].discards = [21]
+  g.players[1].discards = [21,24]
+  g.players[2].melds = [{type:'chow',tiles:[20,21,22]}]
+  g.players[3].hand = [21,24]
+  g.players[3].melds = [{type:'concealed',tiles:[7,7,7,7]}]
+  const view = tableView(g,0)
+  const left = unseenTiles(view.players,0)
+  assert.deepEqual(left,unseenTiles(g.players,0))
+  assert.equal(left[7],4)
+  assert.equal(unseenTiles(tableView(g,3).players,3)[7],0)
+  const option = view.dingOptions.find(o => o.discard === 33)
+  assert.deepEqual(option.waits,[21,24])
+  assert.deepEqual(option.waits.map(tile => left[tile]),[1,3])
+  assert.equal(left[27],2)
+  assert.equal(left[33],3)
+  assert.ok(act(g,0,'ding',16))
+  assert.deepEqual(unseenTiles(tableView(g,0).players,0),left)
+})
+
+test('a tile discarded to wait on its own face is counted exactly once', () => {
+  const g = readyGame()
+  g.players[0].hand[16] = 31
+  g.players[2].discards = [31]
+  const view = tableView(g,0)
+  assert.deepEqual(view.dingOptions.find(o => o.discard === 31).waits,[31])
+  assert.equal(unseenTiles(view.players,0)[31],1)
+  g.players[3].discards = [31]
+  assert.ok(!tableView(g,0).dingOptions.some(o => o.discard === 31))
 })
 
 test('a declared player can only discard the draw, even with four matching tiles', () => {

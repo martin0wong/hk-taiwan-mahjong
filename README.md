@@ -47,7 +47,11 @@ See the [design and rule choices](DESIGN.md) for claim priority, deferred house 
 
 ## Ding and scoring
 
-Gold dots mark possible Ding discards. Press **Ding · 叮** first to compare discards and waits privately. Choose a discard and confirm to lock your hand. Clicking or tapping a gold-marked tile directly discards it without declaring. Once locked, you can win or pass, and only the newly drawn tile can be discarded.
+Gold dots mark possible Ding discards. Press **Ding · 叮** to highlight them and dim the rest of your hand. Hover, use Tab or slide a finger over a highlighted tile to see your waits above the hand. Only you can see the preview.
+
+Each wait shows how many copies are unseen. Start with four and subtract your hand, all discards and all sets visible to you. For example, if you hold one Red Dragon and two have been discarded, one is unseen. Another player could be holding it.
+
+Click or tap a highlighted tile once to discard and declare. **Cancel 叮** or Escape returns to normal play. Outside Ding mode a gold-marked tile discards normally. Once locked, you can win or pass, and only the newly drawn tile can be discarded.
 
 The [default fan table](SCORING.md) lists 109 scoring entries in Chinese and English, with 160 individually editable values. In the lobby or between hands, the host can open **Scoring table · Advanced**, turn on **Custom values**, search by Chinese or English name and save changes. Zero is allowed. Switching off custom scoring keeps the edits available. **Reset defaults** followed by **Save** removes them. Settings apply to the whole room starting with the next deal.
 

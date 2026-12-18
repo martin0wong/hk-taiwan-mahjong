@@ -3,6 +3,7 @@ import { openEditor } from './editor.js'
 import { icon, tile, label } from './art.js'
 import { tableCues, unlockSound, playCues, muteSound } from './sounds.js'
 import { bindHandInput } from './hand-input.js'
+import { unseenTiles } from './unseen.js'
 
 const header = document.querySelector('header')
 const main = document.querySelector('main')
@@ -13,6 +14,7 @@ let zh = localStorage.language === 'zh'
 let sound = localStorage.sound !== 'off'
 let room, timer, toastTimer, session
 let sending = false
+let choosingDing = false
 let offline = false
 let pendingRead
 const t = (en, tc) => zh ? tc : en
@@ -103,7 +105,8 @@ function rules() {
     <p>${t('With six flowers against one, draw the last flower to claim 七搶一. If another player already has seven, you can take their seven with the last flower (一搶七) when enabled. Revealing it instead gives them 七搶一. The loser pays the winner. The winner must draw a replacement to reach 17 tiles. An empty wall means a draw.','你有六花、另一家有一花，摸到尾花可七搶一。若另一家已有七花，你摸到尾花可一搶七（房主可關閉）。直接亮花會被對方七搶一。被搶者單獨付款。贏家須補足十七張，無牌可補就流局。')}</p>
     <p>${t('Flowers normally replace automatically. When one seat has all six or seven exposed flowers, you may be offered Hide. This keeps the flower private. You can only draw and discard for the rest of this hand and can still lose points.','一般自動補花。當六或七張已亮的花都在同一家，摸花時可選「藏花」。花留在暗手，今鋪相公，只能摸打，不能食糊，仍要付分。')}</p>
     <h3>${t('Declare ready · 叮','叮')}</h3>
-    <p>${t('Gold dots mark Ding options. Press Ding first to compare discards and waits privately. Choose a discard and confirm to lock your hand. Tapping a tile directly is a normal discard. After Ding you can win or pass, but can only discard the new draw. No more chows, pungs or kongs.','金點表示打出該牌可叮。先按「叮」私下比較各種出牌及叫糊牌，選擇後確認才會打出並鎖牌。直接點手牌只會正常出牌。叮後不能轉章或上碰槓，仍可食糊或過，否則摸乜打乜。')}</p>
+    <p>${t('Press Ding to highlight eligible discards. Hover, focus or slide across them to see your waits privately. Each count starts at four and subtracts copies in your hand, discards and visible sets. Other players may hold unseen copies.','按「叮」後，可打出的牌會亮起。移動滑鼠、用鍵盤選牌或在手牌上滑動，即可私下預覽叫糊牌。每款由四張扣除自己手牌、牌河及可見面子中的張數，未見的牌可能在別人手上。')}</p>
+    <p>${t('Click or tap a highlighted tile once to discard and declare. Cancel or press Escape to return to normal play. After Ding you can win or pass, but can only discard the new draw. No more chows, pungs or kongs.','點一下亮起的牌即打出並叮。按「取消」或 Esc 可返回正常出牌。叮後不能轉章或上碰槓，仍可食糊或過，否則摸乜打乜。')}</p>
     <h3>${t('Scoring · 拉數','計分及拉數')}</h3>
     <p>${t('Seven pairs with a pung, thirteen orphans and sixteen unconnected are also valid. Each payer owes 5 base points plus the listed fan. The host can review awards before redealing. Self-draw charges each opponent.','哩咕哩咕、十三么及十六不搭亦可食糊。每家底分 5 加番數，自摸三家各付全數。房主可在下一鋪前核對牌型。')}</p>
     ${settingsButton()}
@@ -229,29 +232,37 @@ function turnHint() {
     : t('Your turn · Click to discard','輪到你 · 按一下出牌')
 }
 
-function previewDing() {
-  const {dingOptions,players} = room.game
-  const single = dingOptions.length === 1
-  const rows = dingOptions.map(({discard,waits}) => {
-    const description = t('Discard ','打出') + label(discard,zh) + t(' and wait for ','，叫糊牌為') +
-      waits.map(v => label(v,zh)).join(zh ? '、' : ', ')
-    return `<label>
-      <input type="radio" name="discard" value="${players[room.seat].hand.indexOf(discard)}"
-        aria-label="${description}" ${single ? 'checked' : ''}>
-      ${tile(discard,zh)}
-      <span aria-hidden="true">→</span>
-      <span class="waits">${tiles(waits)}</span>
-    </label>`
-  }).join('')
-  modal(t('Declare Ding','宣告叮'), `<div class="ding-picker">
-    <div class="ding-columns"><span>${t('Discard','打出')}</span><span>${t('Waiting for','叫糊牌')}</span></div>
-    <div class="ding-options">${rows}</div>
-    <p>${t('Declaring locks your hand. Other players may already hold your waits.','叮後不能轉章，叫糊牌可能已在其他玩家手上。')}</p>
-    <div class="ding-actions">
-      ${button('close',t('Cancel','取消'),'secondary')}
-      ${button('ding',t('Discard and declare','打出並叮'),'primary',single ? '' : 'disabled')}
-    </div>
-  </div>`)
+function toggleDing() {
+  if (sending || !room?.game?.dingOptions.length) return
+  resetHandInput()
+  choosingDing = !choosingDing
+  main.querySelector('#rack').innerHTML = controls()
+  main.querySelector('[data-action=preview]').focus({preventScroll:true})
+}
+
+function dingHint() {
+  return matchMedia('(pointer:coarse)').matches
+    ? t('Slide to preview · Tap to declare','滑動預覽 · 輕觸出牌叮')
+    : t('Hover to preview · Click to declare','移動滑鼠預覽 · 按一下出牌叮')
+}
+
+function showWaits(index) {
+  if (!choosingDing) return
+  const preview = main.querySelector('#ding-preview')
+  if (index === undefined) {
+    preview.textContent = dingHint()
+    return
+  }
+  const {players, dingOptions} = room.game
+  const discard = players[room.seat].hand[index]
+  const {waits} = dingOptions.find(o => o.discard === discard)
+  const left = unseenTiles(players,room.seat)
+  const total = waits.reduce((sum,v) => sum + left[v],0)
+  const faces = waits.map(v => `<span class="wait" role="img" aria-label="${label(v,zh)} × ${left[v]}">
+    ${tile(v,zh)}<b>×${left[v]}</b>
+  </span>`).join('')
+  preview.innerHTML = `<span>${t('Waits','叫糊')}</span><span class="waits">${faces}</span>
+    <strong>${t(`${total} unseen`,`未見 ${total} 張`)}</strong>`
 }
 
 function flowerPrompt() {
@@ -274,19 +285,22 @@ function handCards(own) {
   const g = room.game
   const locked = own.ding && own.hand.at(-1) < 34
   const allowed = canDiscard()
+  const action = choosingDing ? t('Declare Ding with ','打出並叮 ') : t('Discard ','打出')
   return own.hand.map((v,i) => {
     const last = i === own.hand.length-1
     const drawn = allowed && g.drawn && last
     const ready = g.dingOptions.some(o => o.discard === v)
-    const enabled = allowed && v < 34 && (!locked || last)
-    return button('discard',tile(v,zh),`card${drawn ? ' drawn' : ''}${ready ? ' ready' : ''}`,
-      `aria-label="${enabled ? t('Discard ','打出') : ''}${label(v,zh)}" data-index="${i}" ${enabled ? '' : 'disabled'}`)
+    const enabled = allowed && v < 34 && (!locked || last) && (!choosingDing || ready)
+    return button(choosingDing ? 'ding' : 'discard',tile(v,zh),`card${drawn ? ' drawn' : ''}${ready ? ' ready' : ''}`,
+      `aria-label="${enabled ? action : ''}${label(v,zh)}" data-index="${i}" ${enabled ? '' : 'disabled'}`)
   }).join('')
 }
 
-function controls() {
+function actionButtons() {
+  if (choosingDing) return `
+    <div class="wait-space"><div id="ding-preview" role="status" aria-atomic="true">${dingHint()}</div></div>
+    ${button('preview',t('Cancel 叮','取消叮'),'outline')}`
   const g = room.game
-  const own = g.players[room.seat]
   const actions = {
     reveal: t('Reveal','亮花'), hide: t('Hide · 相公','藏花 · 相公'),
     sevenRob: t('Steal · 七搶一','七搶一'), oneRob: t('Steal · 一搶七','一搶七'),
@@ -299,17 +313,21 @@ function controls() {
   }).join('')
   const hint = g.claiming ? t('Waiting for claims…','等待其他玩家…') :
     canDiscard() ? turnHint() : t(`${name(g.turn)} is choosing…`,`${name(g.turn)} 選牌中…`)
-  return `<div class="status">
+  return `${g.decidingFlower ? flowerPrompt() : g.claiming && choices ? tile(g.last.tile,zh) : `<span role="status">${hint}</span>`}
+    ${g.dingOptions.length ? button('preview',t('Ding · 叮','叮'),'gold') : ''}
+    ${choices}`
+}
+
+function controls() {
+  const own = room.game.players[room.seat]
+  const mode = choosingDing ? ' declaring' : ''
+  return `<div class="status${mode}">
       ${playerLabel(own,room.seat)}
-      <div class="actions">
-        ${g.decidingFlower ? flowerPrompt() : g.claiming && choices ? tile(g.last.tile,zh) : `<span role="status">${hint}</span>`}
-        ${g.dingOptions.length ? button('preview',t('Ding · 叮','叮'),'gold') : ''}
-        ${choices}
-      </div>
+      <div class="actions">${actionButtons()}</div>
       <div class="own-flowers">${tiles(own.flowers)}</div>
     </div>
     <div class="rack-tiles">
-      <div class="hand">${handCards(own)}</div>
+      <div class="hand${mode}">${handCards(own)}</div>
       ${own.melds.length ? `<div class="sets">${melds(own)}</div>` : ''}
     </div>`
 }
@@ -438,6 +456,7 @@ function reset() {
   if (session) sessionStorage.removeItem('seat:' + session.code)
   history.replaceState(null, '', '/')
   room = session = undefined
+  choosingDing = false
   offline = false
   dialog.close()
   render()
@@ -503,7 +522,8 @@ async function request(action, extra = {}) {
     } else if (dialog.querySelector('#editor') &&
         (data.game?.number !== room?.game?.number || data.game?.settled !== room?.game?.settled ||
          JSON.stringify(data.settings) !== JSON.stringify(room?.settings))) dialog.close()
-    if (dialog.querySelector('[data-action=ding]') || (dialog.querySelector('.scores') && (!data.game || data.game.result))) dialog.close()
+    if (dialog.querySelector('.scores') && (!data.game || data.game.result)) dialog.close()
+    if (!data.game?.dingOptions.length || data.game.number !== g?.number || data.game.move !== g?.move) choosingDing = false
     room = data
     render()
     if (action === 'bot' && room.game?.result) main.querySelector('.bot-settings').open = true
@@ -555,10 +575,6 @@ main.addEventListener('submit', e => {
   if (e.target.matches('.fan')) request('score', { winner:Number(e.target.dataset.seat), extraFan:Number(e.target.elements.extra.value) })
 })
 
-dialog.addEventListener('change', e => {
-  if (e.target.name === 'discard') dialog.querySelector('[data-action=ding]').disabled = false
-})
-
 dialog.addEventListener('submit', e => {
   e.preventDefault()
   if (e.target.id === 'editor') return
@@ -582,12 +598,13 @@ async function copy(link) {
 const resetHandInput = bindHandInput(main, index => {
   if (sending || dialog.open || !room?.game || !canDiscard()) return
   if (sound) unlockSound()
-  request('discard', {index})
-})
+  request(choosingDing ? 'ding' : 'discard', {index})
+}, showWaits)
 
 // A held key must not repeat a discard.
 document.addEventListener('keydown', e => {
   if (e.repeat && e.key === 'Enter' && e.target.matches('.card')) e.preventDefault()
+  if (e.key === 'Escape' && choosingDing && !dialog.open) toggleDing()
 })
 
 document.addEventListener('click', e => {
@@ -622,14 +639,7 @@ document.addEventListener('click', e => {
     case 'settle':
       if (confirm(t('Settle all open pulls at full value and lock this hand’s points?','全數結清所有拉數並鎖定今鋪分數？'))) request('settle')
       break
-    case 'preview': previewDing(); break
-    case 'ding': {
-      const choice = dialog.querySelector('input[name=discard]:checked')
-      if (!choice || sending) break
-      dialog.close()
-      request('ding', { index:Number(choice.value) })
-      break
-    }
+    case 'preview': toggleDing(); break
     case 'close': dialog.close(); break
     case 'create': case 'join': entryForm(action === 'join'); break
     case 'code': case 'link': copy(action === 'link'); break

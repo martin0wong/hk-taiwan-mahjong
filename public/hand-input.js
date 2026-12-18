@@ -1,9 +1,9 @@
-const cardAt = node => node?.closest?.('.hand .card:enabled')
+const cardAt = node => node?.closest?.('.hand .card:enabled') ?? undefined
 const indexOf = card => Number(card.dataset.index)
 
 // The rack is replaced on every new table snapshot. Delegate to its stable
 // parent and let the renderer cancel any contact with the old buttons.
-export function bindHandInput(root, activate) {
+export function bindHandInput(root, activate, onPreview) {
   let current, contact, directTouch = false
 
   function preview(card) {
@@ -11,6 +11,7 @@ export function bindHandInput(root, activate) {
     current?.classList.remove('highlighted')
     current = card
     current?.classList.add('highlighted')
+    onPreview?.(card ? indexOf(card) : undefined)
   }
 
   root.addEventListener('pointerover', e => {
@@ -30,13 +31,15 @@ export function bindHandInput(root, activate) {
     directTouch = e.pointerType !== 'mouse'
     if (!directTouch) return
     const card = cardAt(e.target)
-    if (!e.isPrimary || !card || e.button !== 0) {
+    // A swipe can start between tiles or on a dimmed tile in Ding mode.
+    const capture = card ?? e.target.closest('.hand')
+    if (!e.isPrimary || !capture || e.button !== 0) {
       contact = undefined
       preview()
       return
     }
-    card.setPointerCapture(e.pointerId)
-    contact = {id:e.pointerId, card, x:e.clientX, y:e.clientY, moved:false}
+    capture.setPointerCapture(e.pointerId)
+    contact = {id:e.pointerId, card, x:e.clientX, y:e.clientY, moved:!card}
     preview(card)
   })
 

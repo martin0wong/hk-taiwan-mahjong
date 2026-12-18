@@ -247,7 +247,7 @@
 .green {color:#0b5a3c}
 
 .reveal,.reveal div {gap:3px}
-.reveal .tile,.ding-picker .tile {
+.reveal .tile,.wait .tile {
   box-shadow:0 2px #c8ae7b,0 4px #118169,0 5px 4px #06221d61;
 }
 #rack {position:relative;padding:0 0 clamp(13px,2.9cqh,35px)}
@@ -289,29 +289,44 @@
   box-shadow:inset 0 -2px #dfd6bc,inset 0 0 0 1px white,
     0 var(--lip) #c7b68e,0 calc(var(--lip)*1.55) #10856b,0 calc(var(--lip)*2) 6px #011a18d9;
 }
-.hand .card.highlighted .tile {
+.hand.declaring .card:disabled .tile {filter:brightness(.56) saturate(.55)}
+.hand.declaring .card:enabled .tile {
+  outline:2px solid #ffc95b;outline-offset:-1px;
+  transform:translateY(calc(var(--w)*-.09)) rotateX(7deg);
+  background:linear-gradient(#fff8cf,#fffdf4 48%,#ffeab2);
+}
+.hand .card.highlighted:enabled .tile {
   transform:translateY(calc(var(--w)*-.22)) rotateX(7deg);outline:2px solid #ffcd62;background:#ffedb8;
 }
 @media (prefers-reduced-motion:reduce) {
   .card .tile {transition:none}
 }
-.at-table dialog:has(.ding-picker) {padding:22px;width:min(520px,94cqw)}
-.at-table dialog:has(.ding-picker) h2 {font-size:26px;margin-bottom:10px}
-.ding-picker {--w:clamp(23px,4cqw,32px);font-size:14px}
-.ding-columns,.ding-options label,.ding-actions,.waits {display:flex;align-items:center;gap:8px}
-.ding-columns {font-weight:600;padding:0 10px 5px}
-.ding-columns span:first-child {width:calc(var(--w) + 55px)}
-.ding-options {max-height:40cqh;overflow:auto;overscroll-behavior:contain}
-.ding-options label {
-  padding:6px 9px 9px;margin:0 0 5px;cursor:pointer;border:1px solid var(--line);border-radius:8px;
+/* Long waits wrap toward the felt so the hand never shifts under a pointer. */
+.status.declaring {grid-template-columns:minmax(0,1fr) minmax(0,3.3fr) minmax(0,1fr)}
+.declaring .actions {flex-wrap:nowrap;width:100%;max-width:800px;justify-self:center}
+.declaring .actions button {flex:none}
+.wait-space {position:relative;align-self:stretch;flex:1}
+#ding-preview,.waits,.wait {display:flex;align-items:center;justify-content:center}
+#ding-preview {
+  position:absolute;inset:auto 0 0;min-height:100%;pointer-events:none;
+  --w:clamp(18px,3.5cqh,30px);gap:clamp(6px,1.3cqw,20px);padding:5px 8px;
+  border:1px solid #efc06999;border-radius:9px;
+  background:linear-gradient(115deg,#062f2cfa,#0d4540fa);box-shadow:0 4px 12px #03222166;
 }
-.ding-options input {margin:0;padding:0;flex:none;width:17px;height:17px;accent-color:var(--jade)}
-.ding-options label:has(:checked) {border-color:var(--jade);background:#e0f0e4}
-.ding-options label:hover {border-color:var(--jade)}
-.waits {flex-wrap:wrap;gap:5px 2px}
-.ding-picker p {font-size:13px;margin:6px 0 12px}
-.ding-actions button {font-size:15px;min-height:40px;padding:0 14px}
-.ding-actions .primary {flex:1}
+.waits {flex-wrap:wrap;gap:9px clamp(6px,1cqw,16px);padding-bottom:3px}
+.wait {gap:4px}
+.wait .tile {text-shadow:none}
+.wait > b,#ding-preview strong {color:#ffda84;font-variant-numeric:tabular-nums}
+#ding-preview > span:first-child,#ding-preview strong {white-space:nowrap}
+/* Sixteen unconnected can wait on all sixteen faces at once. */
+#ding-preview:has(.wait:nth-child(5)) {
+  display:grid;grid-template-columns:auto 1fr;gap:0 1cqw;padding:5px;
+  font-size:clamp(11px,1.5cqw,16px);
+}
+.waits:has(.wait:nth-child(5)) {
+  grid-area:1 / 2 / 3 / 3;gap:4px clamp(2px,1cqw - 7px,8px);padding:0;
+}
+.waits:has(.wait:nth-child(5)) .wait {flex-direction:column;gap:6px;line-height:1}
 .panel.outcome {width:min(94vw,760px);margin:12px auto;padding:24px}
 .outcome h2 {margin-bottom:4px}
 .panel.outcome p {margin-top:4px}
