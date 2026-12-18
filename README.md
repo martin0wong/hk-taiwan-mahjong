@@ -1,6 +1,6 @@
 # Jade Room · 港式台牌
 
-A private browser table for four friends playing Hong Kong–style Taiwanese mahjong. English and Traditional Chinese. No accounts, matchmaking, ads or betting.
+A private browser table for Hong Kong–style Taiwanese mahjong. Play solo against three bots or mix friends and bots at a four-seat table. English and Traditional Chinese. No accounts, matchmaking, ads or betting.
 
 ## Run locally
 
@@ -11,11 +11,19 @@ npm start
 npm test
 ```
 
-Open [localhost:3000](http://localhost:3000). Create a room with a nickname. Share the room code or paste the invite link into **three fresh tabs** with distinct nicknames. Duplicating an existing tab may copy its seat. For separate devices on a trusted LAN, open the host computer's LAN address instead of localhost before creating the room.
+Open [localhost:3000](http://localhost:3000). Create a room with a nickname. Share the room code with friends or use **Add bot** on each open seat. For local multiplayer, open the invite link in fresh tabs with distinct nicknames. Duplicating an existing tab may copy its seat. For separate devices on a trusted LAN, open the host computer's LAN address instead of localhost before creating the room.
 
 The host can start with four occupied seats. Tap a tile to raise it, then tap it again to discard. Tapping another tile changes the selection. Draws and flower replacements happen automatically. Respond to any offered claims, including Pass. After a win or draw the host can deal again. Refresh in the same tab to recover a seat. Leaving or removing a player cancels the current hand. Explicitly leaving as host transfers the role to another player.
 
 Local rooms live in memory by default. Restarting the server clears them. `npm run dev` watches server files and restarts on changes. Rooms expire six hours after the last successful change.
+
+## Playing with bots
+
+The host picks **Easy**, **Medium** or **Hard** separately for each bot. Use the × in the lobby to free a seat for a friend. Between hands, open **Bot difficulty** to adjust the levels while keeping the same players, scores and 拉數. Only humans can host.
+
+Each bot sees its own hand and public information. All levels take wins. Difficulty controls the quality of discard choices, with targets near the 25th, 50th and 75th percentiles of estimated value among tiles that preserve hand progress. See [how bots rank discards](DESIGN.md#bot-decisions) for the assumptions.
+
+Run `node scripts/benchmark-bots.js` for a local comparison over 96 hands. An optional argument sets the number of 24-hand batches. Each batch rotates the fourth seat's difficulty and carries pulls across eight hands per table. The report counts shared wins for every winner and includes outstanding pulls in points per hand. Results vary with the deals.
 
 ## At the table
 
@@ -47,6 +55,7 @@ Use **Points · 拉數** to view each pending balance and the totals if everyone
 
 - `lib/game.js` handles deals, legal moves, claims and filtered table views.
 - `lib/rooms.js` handles membership, host controls and rematches.
+- `lib/bots.js` chooses moves from a filtered table view, the current ledger and the room's fan prices.
 - `public/fan.js` supplies the shared catalog. `lib/hands.js` enumerates legal shapes, `lib/patterns.js` selects awards and `lib/score.js` computes settled totals and outstanding pulls.
 - `lib/store.js` conditionally writes each room to memory or Redis.
 - `api/room.js` is the browser's single JSON endpoint.
