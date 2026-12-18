@@ -47,17 +47,16 @@
   position:absolute;top:46%;left:50%;width:0;height:0;
   transform:perspective(235cqh) rotateX(43deg);
 }
-.surface,.place,.rail,.concealed {transform-style:preserve-3d}
+.surface,.place,.rail,.concealed,.discards,.meld,.flowers,.own-flowers {transform-style:preserve-3d}
 .surface::before {
   content:'';position:absolute;box-sizing:border-box;width:calc(var(--side)*1.78);height:108cqh;
   transform:translate(-50%,-51%);border:solid transparent;border-width:min(6cqh,5cqw);
   border-image:url('/inlay.svg') 42;opacity:.34;
 }
 .place {position:absolute;inset:0;--turn:0deg;--distance:var(--side)}
-.place.bottom {--down:1px;--across:0px}
-.place.left {--turn:90deg;--down:0px;--across:1px}
-.place.top {--turn:180deg;--distance:var(--far);--down:-1px;--across:0px}
-.place.right {--turn:-90deg;--down:0px;--across:-1px}
+.place.left {--turn:90deg}
+.place.top {--turn:180deg;--distance:var(--far)}
+.place.right {--turn:-90deg}
 .rail,.discards {
   position:absolute;top:0;left:0;transform-origin:0 0;
   transform:rotateZ(var(--turn)) translateY(var(--distance)) translateX(-50%);
@@ -115,10 +114,46 @@
   --w:calc(var(--unit) - 1px);--distance:calc(3.18 * var(--unit));
   display:grid;grid-template-columns:repeat(6,var(--unit));grid-auto-rows:calc(1.35 * var(--unit));
 }
-.rail :is(.meld,.flowers) .tile,.discards .tile {
-  box-shadow:calc(var(--across)*2) calc(var(--down)*2) #cfbc93,
-    calc(var(--across)*4) calc(var(--down)*4) #0b977b,
-    calc(var(--across)*6) calc(var(--down)*6) 4px #00241bef;
+/* Lay the tile faces on a common plane. The ivory core and jade back
+   extend below it, so adjoining tiles occlude each other's inner sides. */
+:is(.meld,.flowers,.discards,.own-flowers) .tile {
+  --depth:calc(var(--w)*.5);
+  --layers:#f4e4bd,#c8ae7b 56%,#35ae88 59%,#0c6757;
+  position:relative;transform-style:preserve-3d;
+  border:0;border-radius:calc(var(--w)*.085);
+  box-shadow:inset 0 0 0 1px #b49a6444;
+}
+.meld .tile.back {
+  --layers:#1d9274,#12674d 39%,#ecdbb5 42%,#ba9c6c;
+  background:linear-gradient(150deg,#61bba2,#25856e 45%,#17644f);
+  box-shadow:inset 0 1px 1px #ffffff85,inset 0 -2px 2px #053f34a8;
+}
+:is(.meld,.flowers,.discards,.own-flowers) .tile::before,
+:is(.meld,.flowers,.discards,.own-flowers) .tile::after {
+  content:'';position:absolute;pointer-events:none;
+  border-radius:calc(var(--w)*.045);
+  background:linear-gradient(var(--direction),var(--layers));
+  box-shadow:inset 0 0 0 1px #462e0f42,0 0 calc(var(--w)*.18) #001b16b3;
+}
+:is(.meld,.flowers,.discards,.own-flowers) .tile::before {
+  inset:0 auto 0 100%;width:var(--depth);--direction:90deg;
+  transform-origin:left;transform:rotateY(90deg);
+}
+:is(.meld,.flowers,.discards,.own-flowers) .tile::after {
+  inset:100% 0 auto;height:var(--depth);--direction:180deg;
+  transform-origin:top;transform:rotateX(-90deg);
+}
+/* A Ding discard turns a further quarter turn relative to its seat. */
+.right :is(.meld,.flowers,.discards) .tile::before,.top .flowers .tile::before,
+:is(.top,.bottom) .discards .tile:not(.declared):is(:nth-child(6n+4),:nth-child(6n+5),:nth-child(6n+6))::before,
+:is(.left,.top) .discards .declared::before,.sets .meld .tile:nth-child(n+3)::before {
+  inset:0 100% 0 auto;--direction:-90deg;
+  transform-origin:right;transform:rotateY(-90deg);
+}
+.place:not(.bottom) :is(.meld,.flowers,.discards) .tile:not(.declared)::after,
+.place:not(.right) .discards .declared::after {
+  inset:auto 0 100%;--direction:0deg;
+  transform-origin:bottom;transform:rotateX(90deg);
 }
 .discards .declared {transform:rotate(90deg) scale(.735)}
 .discards .latest {
@@ -195,6 +230,7 @@
 .player.bottom {position:static;max-width:100%;--medal:clamp(26px,3.5cqh,42px);font-size:clamp(13px,2cqh,17px)}
 .own-flowers {
   --w:min(2.45cqw,4.2cqh);justify-content:flex-end;
+  transform:perspective(600px) rotateX(28deg);transform-origin:right center;
 }
 
 .tile {
@@ -206,18 +242,14 @@
   font:700 calc(var(--w)*.55)/1 "DFKai-SB","KaiTi","Noto Serif TC",serif;
 }
 .tile svg,.tile img {width:92%}
-.tile.back {
-  position:relative;
-  background:linear-gradient(150deg,#61bba2,#25856e 45%,#17644f);
-  border:1px solid #e6d6ac;
-  box-shadow:inset 0 1px 1px #ffffff85,inset 0 -2px 2px #053f34a8,
-    0 2px #efe0b9,0 3px #ac9060,0 5px 4px #03241ec2;
-}
 .honor {font-size:1.45em}
 .red {color:#ae1730}
 .green {color:#0b5a3c}
 
 .reveal,.reveal div {gap:3px}
+.reveal .tile,.ding-picker .tile {
+  box-shadow:0 2px #c8ae7b,0 4px #118169,0 5px 4px #06221d61;
+}
 #rack {position:relative;padding:0 0 clamp(13px,2.9cqh,35px)}
 .status {
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr) minmax(0,1fr);
@@ -244,25 +276,42 @@
 }
 .card.drawn {margin-left:calc(var(--w)*.32)}
 /* Keep the button under the pointer while only its tile rises. */
-.hand .card {touch-action:manipulation;user-select:none;transform-style:preserve-3d}
+.hand,.hand .card {touch-action:none;user-select:none;-webkit-touch-callout:none}
+.hand .card {transform-style:preserve-3d;-webkit-tap-highlight-color:transparent}
 .ready .tile {position:relative}
 .ready .tile::after {content:'';position:absolute;top:-5px;left:calc(50% - 4px);width:8px;height:8px;background:#ffce55;border-radius:50%;box-shadow:0 0 0 1px #77440c}
-#ding:empty {display:none}
 .hand .card:enabled:active {transform:none}
 .card .tile {
   --lip:calc(var(--w)*.095);
   height:calc(var(--w)*1.29);border-radius:calc(var(--w)*.1);
   background:linear-gradient(160deg,#fffffa 15%,#fffaf0 72%,#f6edd8);
-  transition:transform .14s ease-out;transform:rotateX(7deg);
+  transition:transform .09s ease-out;transform:rotateX(7deg);
   box-shadow:inset 0 -2px #dfd6bc,inset 0 0 0 1px white,
     0 var(--lip) #c7b68e,0 calc(var(--lip)*1.55) #10856b,0 calc(var(--lip)*2) 6px #011a18d9;
 }
-@media (hover:hover) {
-  .card:enabled:hover .tile {transform:translateY(-4px) rotateX(7deg)}
-}
-.hand .card[aria-pressed=true] .tile {
+.hand .card.highlighted .tile {
   transform:translateY(calc(var(--w)*-.22)) rotateX(7deg);outline:2px solid #ffcd62;background:#ffedb8;
 }
+@media (prefers-reduced-motion:reduce) {
+  .card .tile {transition:none}
+}
+.at-table dialog:has(.ding-picker) {padding:22px;width:min(520px,94cqw)}
+.at-table dialog:has(.ding-picker) h2 {font-size:26px;margin-bottom:10px}
+.ding-picker {--w:clamp(23px,4cqw,32px);font-size:14px}
+.ding-columns,.ding-options label,.ding-actions,.waits {display:flex;align-items:center;gap:8px}
+.ding-columns {font-weight:600;padding:0 10px 5px}
+.ding-columns span:first-child {width:calc(var(--w) + 55px)}
+.ding-options {max-height:40cqh;overflow:auto;overscroll-behavior:contain}
+.ding-options label {
+  padding:6px 9px 9px;margin:0 0 5px;cursor:pointer;border:1px solid var(--line);border-radius:8px;
+}
+.ding-options input {margin:0;padding:0;flex:none;width:17px;height:17px;accent-color:var(--jade)}
+.ding-options label:has(:checked) {border-color:var(--jade);background:#e0f0e4}
+.ding-options label:hover {border-color:var(--jade)}
+.waits {flex-wrap:wrap;gap:5px 2px}
+.ding-picker p {font-size:13px;margin:6px 0 12px}
+.ding-actions button {font-size:15px;min-height:40px;padding:0 14px}
+.ding-actions .primary {flex:1}
 .panel.outcome {width:min(94vw,760px);margin:12px auto;padding:24px}
 .outcome h2 {margin-bottom:4px}
 .panel.outcome p {margin-top:4px}

@@ -10,7 +10,7 @@ This is a good fit for the web. A move changes a few kilobytes of state, and nob
 
 1. **Home.** Offer Create room and Join room in English and Traditional Chinese. Give visitors the rules before asking for a name. The visual theme pairs Victoria Harbour and Taipei with hand-carved tile artwork.
 2. **Invite.** The host picks a nickname. Generate a random six-character code without ambiguous characters. A link pre-fills the same code. Opening a link never seats someone automatically. Show four named wind positions, free seats, a host marker and a copy action. The host starts the deal with four occupied seats.
-3. **Play.** Rotate the view so the local hand is always at the bottom. Show opponents' concealed counts, flowers, melds and discards. Highlight the current wind and latest discard. Tap to raise a tile, then tap that same tile again to discard it. Tapping another tile changes the selection. Only eligible players see claim choices. Do not require everyone to press Pass after each discard.
+3. **Play.** Rotate the view so the local hand is always at the bottom. Show opponents' concealed tiles as a row of backs. Give flowers, melds and discards visible ivory and jade edges. Highlight the current wind and latest discard. Raise the tile under the mouse or sliding finger. A swipe only previews tiles. A single click or tap discards. Open Ding first to compare eligible discards and waits. Only eligible players see claim choices. Do not require everyone to press Pass after each discard.
 4. **Resolve.** Reveal every winning hand and the source of the win, or announce a draw. Keep the four players together for another hand. Let people leave explicitly. Refreshing in the same tab should resume a seat.
 
 ## First rules profile
