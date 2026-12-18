@@ -29,7 +29,9 @@ Run `node scripts/benchmark-bots.js` for a local comparison over 96 hands. An op
 
 ### Will a bot follow my discard?
 
-Sometimes. If you discard 七萬, [`discardRisk`](lib/bots.js#L86-L100) gives 七萬 one quarter of its usual danger weight **against you**. It checks your whole river, including older discards. [The bot's discard ranking](lib/bots.js#L134-L165) also considers hand progress, unseen tiles, difficulty and 拉數. Two consecutive matching discards trigger no special chase rule or payment.
+On the second and third discards, a bot [ranks its choices](lib/bots.js#L141-L171) using hand progress, unseen tiles, difficulty and 拉數. If you discard 七萬, [`discardRisk`](lib/bots.js#L86-L100) gives 七萬 one quarter of its usual danger weight **against you**. It checks your whole river, including older discards.
+
+After three consecutive matches, [all three bot levels](lib/bots.js#L173-L191) play the fourth copy if they can, to avoid the 5-point fee. Wins, flower decisions and locked 叮 draws take priority.
 
 This [fixed-deal test](test/bots.test.js#L197-L221) gives the Hard bot in South the same opening hand, including 三萬 and 七萬, in all three cases.
 
@@ -41,7 +43,24 @@ This [fixed-deal test](test/bots.test.js#L197-L221) gives the Hard bot in South 
 
 Run `node --test --test-name-pattern="follow a discard" test/bots.test.js` to replay these choices.
 
-To check [blue discard highlights](public/app.js#L250-L255), hover over any tile you hold that appears in a river. The order of play makes no difference. After 叮, [automatic discards](lib/game.js#L193-L200) follow the player's own draw. Each discard goes through the usual [claim checks](lib/game.js#L152-L169).
+To check [blue discard highlights](public/app.js#L256-L261), hover over any tile you hold that appears in a river. The order of play makes no difference. After 叮, [automatic discards](lib/game.js#L196-L200) follow the player's own draw. Each discard goes through the usual [claim checks](lib/game.js#L153-L172).
+
+## 追牌 and the jackpot
+
+Four players in turn discard the same face. The opener sets the base. A **追** badge marks a held copy that continues the chase at its current value. **追×2** marks the fresh draw that doubles it. If you hold and draw the same face, the copy you click determines the amount.
+
+| Opening tile | All follows held | 1 fresh follow | 2 fresh follows | 3 fresh follows |
+| --- | ---: | ---: | ---: | ---: |
+| 1, 9, wind or dragon | 5 | 10 | 20 | 40 |
+| Suited 2–8 | 15 | 30 | 60 | 120 |
+
+- **Four matches** — The opener pays the full amount into the jackpot. If East opens 七萬, South plays a held 七萬 and West and North each discard a freshly drawn 七萬, East deposits **60** (15 × 2 × 2).
+- **Three matches, then a different discard** — The fourth player deposits **5**, even if they held the matching tile. Their discard starts a new chase. Breaking a shorter run costs nothing.
+- **Interruptions** — A chow, pung or kong breaks the run. Passing keeps it live. Flowers never count, but the ordinary replacement counts as a fresh draw. If the hand ends before the fourth discard, nobody pays for that run.
+
+Open **Points · 拉數** to see deposits and the balance. They settle separately from 拉數. Draws, discard wins (including multiple winners), robbed kongs and flower steals carry the jackpot forward. The next **自摸** collects it all, including any deposits from that hand.
+
+See [chase tracking](lib/chase.js), [jackpot settlement](lib/score.js) and [the replay tests](test/chase.test.js). Run `node --test test/chase.test.js` to check all 34 faces and all eight combinations of held and fresh follows.
 
 ## At the table
 

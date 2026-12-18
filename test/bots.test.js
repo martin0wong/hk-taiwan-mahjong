@@ -191,7 +191,7 @@ test('solo play runs a full hand through room commands without taking over a hum
     assert.equal(state.version,version+1)
   }
   assert.equal(state.pollAfter,undefined)
-  assert.equal(state.score.totals.reduce((sum,n)=>sum+n),0)
+  assert.equal(state.score.totals.reduce((sum,n)=>sum+n,state.score.ledger.jackpot),0)
 })
 
 test('a Hard bot can follow a discard or keep the matching tile for a run', () => {

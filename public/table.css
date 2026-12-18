@@ -23,6 +23,7 @@
 .at-table header .circle {width:34px;height:34px;border-color:#aed1c055}
 .at-table header .circle:hover {background:#326158}
 .at-table [data-action=code] {color:#f4d495;font-weight:700;letter-spacing:.1em}
+.pot {color:#ffdf99;background:#6b4a1b70;border:1px solid #deb25e80;padding:2px 7px;border-radius:6px;white-space:nowrap}
 .at-table main {
   display:block;min-height:0;overflow:clip;
   background:
@@ -272,6 +273,10 @@
   flex-wrap:wrap;text-align:center;
 }
 .actions [role=status] {font-weight:600;color:#ffefc7;text-shadow:0 2px 4px #031f22}
+.actions [role=status]:has(.chase-now),.chase-now {display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.chase-now {--w:clamp(15px,3cqh,23px);padding:3px 8px 5px;border-radius:7px;gap:5px;
+  background:#082c2b;border:1px solid #e2b46199;white-space:nowrap;text-shadow:none}
+.chase-now > b {color:#ffcd70}
 .actions button {font-size:16px;min-height:42px;padding:4px 22px;border-radius:8px;gap:4px}
 .flower-prompt {display:flex;align-items:center;gap:9px;justify-content:center;overflow-wrap:anywhere}
 .gold {color:#282716;background:linear-gradient(#ffe0a4,#ffc665);box-shadow:0 3px #ac7426}
@@ -289,7 +294,13 @@
 .card.drawn {margin-left:calc(var(--w)*.32)}
 /* Keep the button under the pointer while only its tile rises. */
 .hand,.hand .card {touch-action:none;user-select:none;-webkit-touch-callout:none}
-.hand .card {transform-style:preserve-3d;-webkit-tap-highlight-color:transparent}
+.hand .card {position:relative;transform-style:preserve-3d;-webkit-tap-highlight-color:transparent}
+.chase-tag {
+  position:absolute;bottom:calc(var(--w)*-.13);left:50%;pointer-events:none;
+  transform:translate3d(-50%,0,calc(var(--w)*.13));z-index:1;
+  background:#095c4b;color:#ffecab;border:1px solid #f5c468;border-radius:5px;
+  white-space:nowrap;font-size:clamp(10px,calc(var(--w)*.22),16px);line-height:1.2;padding:1px 3px;
+}
 .ready .tile {position:relative}
 .ready .tile::after {content:'';position:absolute;top:-5px;left:calc(50% - 4px);width:8px;height:8px;background:#ffce55;border-radius:50%;box-shadow:0 0 0 1px #77440c}
 .hand .card:enabled:active {transform:none}
@@ -315,7 +326,7 @@
   .card .tile {transition:none}
 }
 /* Long waits wrap toward the felt so the hand never shifts under a pointer. */
-.status.declaring {grid-template-columns:minmax(0,1fr) minmax(0,3.3fr) minmax(0,1fr)}
+.status.declaring,.status:has(.chase-now) {grid-template-columns:minmax(0,1fr) minmax(0,3.3fr) minmax(0,1fr)}
 .declaring .actions {flex-wrap:nowrap;width:100%;max-width:800px;justify-self:center}
 .declaring .actions button {flex:none}
 .wait-space {position:relative;align-self:stretch;flex:1}
@@ -359,6 +370,9 @@ dialog h2 {padding:0 24px}
 .reveal {--w:min(6vw,34px);flex-wrap:wrap;row-gap:6px;margin:20px 0}
 .reveal div {padding-right:6px}
 .points,.scores {font-size:15px;font-variant-numeric:tabular-nums}
+.pot-balance {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+  padding:9px 12px;background:#123d34;color:#fff5d8;border-radius:9px;margin:14px 0}
+.pot-balance b {color:#ffda84}
 .points {text-align:center;padding:12px;background:#eee6ce;border-radius:10px}
 .fan,.fan label {display:flex;align-items:center;justify-content:center;gap:10px}
 .fan {margin-top:10px;flex-wrap:wrap}
@@ -390,6 +404,8 @@ dialog h2 {padding:0 24px}
   .at-table .brand,.at-table nav [data-action=language] svg {display:none}
   .at-table .bar {margin-left:0}
   .at-table header {padding:0 3cqw}
+  .at-table .bar,.at-table nav {gap:9px}
+  .at-table .pot {font-size:11px;padding:2px 4px}
 }
 @container game (max-width:440px) {
   .at-table .bar,.at-table nav {gap:9px;font-size:12px}
@@ -419,6 +435,12 @@ dialog h2 {padding:0 24px}
   .at-table header .plain {min-height:32px}
   .at-table header .circle {width:28px;height:28px}
   .at-table header svg {width:17px}
+  .at-table dialog:has(.scores) {padding:12px 20px}
+  .at-table dialog:has(.scores) h2 {font-size:23px;margin-bottom:6px}
+  .at-table dialog .pot-balance {margin:6px 0;padding:6px 10px}
+  .at-table dialog .scores h3 {font-size:15px;margin:6px 0 0}
+  .at-table dialog .scores table {margin-top:6px}
+  .at-table dialog .scores :is(li,td,th) {padding:2px 0}
   .table {--hand-size:min(5.3cqw,10.1cqh)}
   .actions {min-height:30px;font-size:13px}
   .status {padding:0 0 9px}
