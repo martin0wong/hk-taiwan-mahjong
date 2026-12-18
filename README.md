@@ -27,7 +27,9 @@ Run `node scripts/benchmark-bots.js` for a local comparison over 96 hands. An op
 
 ## At the table
 
-Each opponent has a row of tile backs. The gap at one end marks a fresh draw. The center number shows tiles left in the wall. Screen readers can still announce each concealed count.
+On a phone, turn the device sideways for play. If rotation is locked, hold the top of your phone to the left. The lobby and results follow the device orientation.
+
+Your hand runs along the near edge. A gap marks a fresh draw. Discards face the player who played them and form rows of six around the center. The lit wind marks the current turn and the number shows tiles left in the wall. Each seat shows its total if all pulls settled now. Screen readers can announce each concealed count.
 
 The speaker button mutes the game on this device. After a refresh, tap the page to enable audio. Both interface languages use Cantonese calls for 上、碰、槓、叮、食糊、自摸 and 流局. Calls follow confirmed table changes, so a competing claim that loses priority stays silent.
 

@@ -18,6 +18,7 @@ const t = (en, tc) => zh ? tc : en
 const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const name = i => escape(room.bots?.[i] && zh ? room.names[i].replace('Bot ','電腦 ') : room.names[i])
 const wind = i => '東南西北'[(i - (room.game?.dealer ?? room.host) + 4) % 4]
+const position = i => ['bottom','right','top','left'][(i-room.seat+4)%4]
 const button = (action, text, style = '', attrs = '') =>
   `<button class="${style}" data-action="${action}" ${attrs}>${text}</button>`
 const createText = () => t('Create room','開設房間')
@@ -34,13 +35,19 @@ function notify(message) {
 
 function nav() {
   document.documentElement.lang = zh ? 'zh-Hant' : 'en'
+  const playing = room?.game && !room.game.result
   const toggle = sound ? t('Mute sound','靜音') : t('Enable sound','開啟聲音')
   header.innerHTML = `<div class="brand"><img src="/jade.svg" alt="">Jade Room</div>
+    ${playing ? `<div class="bar">
+      ${button('code',room.code + icon('copy'),'plain',`title="${t('Copy code','複製編號')}"`)}
+      ${button('ledger',icon('ledger') + t('Points','分數') + '<span>· 拉數</span>','plain')}
+    </div>` : ''}
     <nav>
       ${button('rules',icon('book') + `<span>${rulesText()}</span>`, 'plain', `aria-label="${rulesText()}"`)}
       <i></i>
       ${button('language',icon('globe') + t('繁中','EN'),'plain')}
       ${button('sound', icon(sound ? 'sound' : 'muted'), 'circle', `aria-label="${toggle}" title="${toggle}"`)}
+      ${playing ? button('leave',icon('leave') + `<span>${leaveText()}</span>`,'plain',`aria-label="${leaveText()}"`) : ''}
     </nav>`
 }
 
@@ -160,25 +167,49 @@ function concealedRow(count, drawn) {
   </div>`
 }
 
-function seatView(player,i) {
+function playerLabel(player,i) {
+  const total = room.score.totals[i]
   const g = room.game
-  const pos = ['bottom','right','top','left'][(i-room.seat+4)%4]
-  const groups = player.melds.map(m => `<div>${tiles(m.tiles ?? Array(4).fill(null))}</div>`).join('')
-  return `<div class="place ${pos} ${i === g.turn && !g.claiming ? 'active' : ''}">
-    ${i === room.seat ? '' : concealedRow(player.count, i === g.turn && g.drawn && !g.claiming)}
-    <div class="seat-info">
-      <div class="player">
-        <b class="wind">${wind(i)}</b>
+  return `<div class="player ${position(i)}${i === g.turn && !g.claiming ? ' active' : ''}">
+    <b class="wind">${wind(i)}</b>
+    <div class="identity">
+      <strong title="${name(i)}">${name(i)}</strong>
+      <small><span title="${total} ${t('pts','分')}">${total > 0 ? '+' : ''}${total} ${t('pts','分')}</span>
         ${player.ding ? '<b class="ding-badge">叮</b>' : ''}
         ${i === room.seat && g.dead ? '<b class="ding-badge">相公</b>' : ''}
-        <strong>${name(i)}</strong>
-        ${i !== room.seat && room.seat === room.host ? removeButton(i) : ''}
-      </div>
-      <div class="sets">${groups}<div>${tiles(player.flowers)}</div></div>
+      </small>
     </div>
+    ${i !== room.seat && room.seat === room.host ? removeButton(i) : ''}
+  </div>`
+}
+
+function melds(player) {
+  return player.melds.map(m => `<div class="meld">${tiles(m.tiles ?? Array(4).fill(null))}</div>`).join('')
+}
+
+function seatView(player,i) {
+  const g = room.game
+  const drawn = i === g.turn && g.drawn && !g.claiming
+  // Reserve the draw gap and the space between exposed groups in tile widths.
+  const size = player.count + (drawn ? .38 : 0) +
+    player.melds.reduce((n,m) => n + (m.tiles?.length ?? 4) + .24,0) +
+    (player.flowers.length ? .24 + player.flowers.length * .85 : 0)
+  return `<div class="place ${position(i)}">
+    ${i === room.seat ? '' : `<div class="rail" style="--scale:${Math.min(1,18/size)}">
+      ${melds(player)}
+      ${concealedRow(player.count,drawn)}
+      ${player.flowers.length ? `<div class="flowers">${tiles(player.flowers)}</div>` : ''}
+    </div>`}
     <div class="discards">${player.discards.map((v,j) => tile(v,zh,
       (j === player.dingIndex ? 'declared ' : '') +
       (i === g.last?.seat && j === player.discards.length-1 ? 'latest' : ''))).join('')}</div>
+  </div>`
+}
+
+function compass(g) {
+  return `<div class="compass">
+    ${g.players.map((_,i) => `<b class="${position(i)}${i === g.turn && !g.claiming ? ' active' : ''}">${wind(i)}</b>`).join('')}
+    <strong>${g.remaining}</strong><small>${t('Tiles left','剩餘張數')}</small>
   </div>`
 }
 
@@ -233,10 +264,23 @@ function flowerPrompt() {
   return `<div class="flower-prompt" role="status">${tile(flower,zh)}<span>${warning}</span></div>`
 }
 
+function handCards(own) {
+  const g = room.game
+  const locked = own.ding && own.hand.at(-1) < 34
+  const allowed = canDiscard()
+  return own.hand.map((v,i) => {
+    const last = i === own.hand.length-1
+    const drawn = allowed && g.drawn && last
+    const ready = g.dingOptions.some(o => o.discard === v)
+    const enabled = allowed && v < 34 && (!locked || last)
+    return button('select',tile(v,zh),`card${drawn ? ' drawn' : ''}${ready ? ' ready' : ''}`,
+      `aria-label="${label(v,zh)}" aria-pressed="${i === selected}" data-index="${i}" ${enabled ? '' : 'disabled'}`)
+  }).join('')
+}
+
 function controls() {
   const g = room.game
   const own = g.players[room.seat]
-  const locked = own.ding && own.hand.at(-1) < 34
   const actions = {
     reveal: t('Reveal','亮花'), hide: t('Hide · 相公','藏花 · 相公'),
     sevenRob: t('Steal · 七搶一','七搶一'), oneRob: t('Steal · 一搶七','一搶七'),
@@ -249,14 +293,18 @@ function controls() {
   }).join('')
   const hint = g.claiming ? t('Waiting for claims…','等待其他玩家…') :
     canDiscard() ? turnHint() : t(`${name(g.turn)} is choosing…`,`${name(g.turn)} 選牌中…`)
-  return `<div class="actions">
-      ${g.decidingFlower ? flowerPrompt() : g.claiming && choices ? tile(g.last.tile,zh) : `<span role="status">${hint}</span>`}
-      ${canDiscard() ? `<div id="ding">${dingButton()}</div>` : ''}
-      ${choices}
+  return `<div class="status">
+      ${playerLabel(own,room.seat)}
+      <div class="actions">
+        ${g.decidingFlower ? flowerPrompt() : g.claiming && choices ? tile(g.last.tile,zh) : `<span role="status">${hint}</span>`}
+        ${canDiscard() ? `<div id="ding">${dingButton()}</div>` : ''}
+        ${choices}
+      </div>
+      <div class="own-flowers">${tiles(own.flowers)}</div>
     </div>
-    <div class="hand" style="--columns:${own.hand.length > 9 ? Math.ceil(own.hand.length/2) : own.hand.length}">${own.hand.map((v,i) => button('select',tile(v,zh),
-      `card ${canDiscard() && g.drawn && i === own.hand.length - 1 ? 'drawn' : ''} ${g.dingOptions.some(o => o.discard === v) ? 'ready' : ''}`,
-      `aria-label="${label(v,zh)}" aria-pressed="${i === selected}" data-index="${i}" ${canDiscard() && v < 34 && (!locked || i === own.hand.length-1) ? '' : 'disabled'}`)).join('')}
+    <div class="rack-tiles">
+      <div class="hand">${handCards(own)}</div>
+      ${own.melds.length ? `<div class="sets">${melds(own)}</div>` : ''}
     </div>`
 }
 
@@ -344,11 +392,14 @@ function result() {
 function table() {
   const g = room.game
   if (g.result) return result()
+  const rows = Math.max(3,...g.players.map(p => Math.ceil(p.discards.length/6)))
   return `<section class="table">
-    <div class="bar">${button('code',room.code + icon('copy'),'plain')}${room.score ? button('ledger',t('Points · 拉數','分數 · 拉數'),'plain') : ''}${button('leave',icon('leave') + leaveText(),'plain')}</div>
-    <div class="felt">
-      ${g.players.map(seatView).join('')}
-      <div class="compass"><strong>${g.remaining}</strong>${t('tiles left','剩餘張數')}</div>
+    <div class="felt" style="--rows:${rows}">
+      <div class="surface">
+        ${compass(g)}
+        ${g.players.map(seatView).join('')}
+      </div>
+      ${g.players.map((player,i) => i === room.seat ? '' : playerLabel(player,i)).join('')}
     </div>
     <div id="rack">${controls()}</div>
   </section>`
@@ -356,6 +407,11 @@ function table() {
 
 function render() {
   document.body.classList.toggle('playing', !!room?.game)
+  const playing = !!room?.game && !room.game.result
+  if (document.body.classList.contains('at-table') !== playing) {
+    document.body.classList.toggle('at-table',playing)
+    nav()
+  }
   main.innerHTML = !room ? home() : room.game ? table() : lobby()
 }
 
