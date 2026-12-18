@@ -1,4 +1,4 @@
-const cardAt = node => node?.closest?.('.hand .card:enabled') ?? undefined
+const cardAt = node => node?.closest?.('.hand .card') ?? undefined
 const indexOf = card => Number(card.dataset.index)
 
 // The rack is replaced on every new table snapshot. Delegate to its stable
@@ -8,9 +8,10 @@ export function bindHandInput(root, activate, onPreview) {
 
   function preview(card) {
     if (card === current) return
-    current?.classList.remove('highlighted')
+    current?.classList.remove('highlighted','inspected')
     current = card
-    current?.classList.add('highlighted')
+    // A locked tile can still be inspected, including between turns.
+    current?.classList.add(current.disabled ? 'inspected' : 'highlighted')
     onPreview?.(card ? indexOf(card) : undefined)
   }
 
@@ -32,14 +33,14 @@ export function bindHandInput(root, activate, onPreview) {
     if (!directTouch) return
     const card = cardAt(e.target)
     // A swipe can start between tiles or on a dimmed tile in Ding mode.
-    const capture = card ?? e.target.closest('.hand')
+    const capture = card && !card.disabled ? card : e.target.closest('.hand')
     if (!e.isPrimary || !capture || e.button !== 0) {
       contact = undefined
       preview()
       return
     }
     capture.setPointerCapture(e.pointerId)
-    contact = {id:e.pointerId, card, x:e.clientX, y:e.clientY, moved:!card}
+    contact = {id:e.pointerId, card, x:e.clientX, y:e.clientY, moved:!card || card.disabled}
     preview(card)
   })
 
@@ -71,7 +72,7 @@ export function bindHandInput(root, activate, onPreview) {
     // Touch and pen already finished on pointerup. Preserve native button
     // activation from the keyboard or assistive technology (detail zero).
     const card = cardAt(e.target)
-    if (card && (!directTouch || e.detail === 0)) activate(indexOf(card))
+    if (card && !card.disabled && (!directTouch || e.detail === 0)) activate(indexOf(card))
   })
 
   return function reset() {

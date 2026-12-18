@@ -13,7 +13,7 @@ npm test
 
 Open [localhost:3000](http://localhost:3000). Create a room with a nickname. Share the room code with friends or use **Add bot** on each open seat. For local multiplayer, open the invite link in fresh tabs with distinct nicknames. Duplicating an existing tab may copy its seat. For separate devices on a trusted LAN, open the host computer's LAN address instead of localhost before creating the room.
 
-The host can start with four occupied seats. Hover over a tile or slide a finger across your hand to highlight it. Lifting your finger after a swipe keeps the tile in your hand. Click or tap once to discard. You can also focus a tile with Tab and press Enter or Space.
+The host can start with four occupied seats. Hover over a tile or slide a finger across your hand to highlight all matching discards in blue. This also works between turns and with a locked hand. Lifting your finger after a swipe keeps the tile in your hand. Click or tap once to discard. You can also focus a tile with Tab and press Enter or Space.
 
 Draws and flower replacements happen automatically. Respond to any offered claims, including Pass. After a win or draw the host can deal again. Refresh in the same tab to recover a seat. Leaving or removing a player cancels the current hand. Explicitly leaving as host transfers the role to another player.
 
@@ -51,7 +51,9 @@ Gold dots mark possible Ding discards. Press **Ding · 叮** to highlight them a
 
 Each wait shows how many copies are unseen. Start with four and subtract your hand, all discards and all sets visible to you. For example, if you hold one Red Dragon and two have been discarded, one is unseen. Another player could be holding it.
 
-Click or tap a highlighted tile once to discard and declare. **Cancel 叮** or Escape returns to normal play. Outside Ding mode a gold-marked tile discards normally. Once locked, you can win or pass, and only the newly drawn tile can be discarded.
+Click or tap a highlighted tile once to discard and declare. **Cancel 叮** or Escape returns to normal play. Outside Ding mode a gold-marked tile discards normally.
+
+After Ding, the table automatically discards non-winning draws, including ordinary replacement tiles. A winning draw waits for you to choose **Win** or discard that tile to pass. Flower decisions and opportunities to win on another player's discard still wait for your response.
 
 The [default fan table](SCORING.md) lists 109 scoring entries in Chinese and English, with 160 individually editable values. In the lobby or between hands, the host can open **Scoring table · Advanced**, turn on **Custom values**, search by Chinese or English name and save changes. Zero is allowed. Switching off custom scoring keeps the edits available. **Reset defaults** followed by **Save** removes them. Settings apply to the whole room starting with the next deal.
 

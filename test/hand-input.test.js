@@ -7,18 +7,19 @@ function rack() {
   const discards = []
   const previews = []
   const highlighted = new Set()
+  const inspected = new Set()
   const hand = {setPointerCapture() {}}
   const cards = [0,1,2].map(index => ({
     dataset:{index:String(index)},
     closest(selector) {
       if (selector === '.hand') return hand
-      return this.disabled ? null : this
+      return this.disabled && selector.includes(':enabled') ? null : this
     },
     matches:selector => selector === ':focus-visible',
     setPointerCapture() {},
     classList:{
-      add:() => highlighted.add(index),
-      remove:() => highlighted.delete(index),
+      add:name => (name === 'inspected' ? inspected : highlighted).add(index),
+      remove:() => { highlighted.delete(index); inspected.delete(index) },
     },
   }))
   const root = {
@@ -32,7 +33,7 @@ function rack() {
       pointerType:'touch', isPrimary:true, pointerId:1, detail:1, ...props,
     })
   }
-  return {send, reset, cards, discards, highlighted, previews}
+  return {send, reset, cards, discards, highlighted, inspected, previews}
 }
 
 test('mouse hover transfers the highlight and a single click discards', () => {
@@ -49,7 +50,7 @@ test('mouse hover transfers the highlight and a single click discards', () => {
   assert.deepEqual(previews,[0,1,undefined])
 })
 
-test('Ding swipes can start on a dimmed card and preview only eligible cards', () => {
+test('Ding swipes can inspect dimmed cards and never activate them', () => {
   const {send, cards, discards, previews} = rack()
   cards[0].disabled = true
   send('pointerdown',0)
@@ -58,7 +59,24 @@ test('Ding swipes can start on a dimmed card and preview only eligible cards', (
   send('pointermove',0)
   send('pointerup',0,{clientX:45})
   send('click',1)
-  assert.deepEqual(previews,[1,2,undefined,1])
+  assert.deepEqual(previews,[0,1,2,0,1])
+  assert.deepEqual(discards,[])
+})
+
+test('a locked hand still tracks tiles on hover and touch, and clears on exit', () => {
+  const {send, reset, cards, discards, highlighted, inspected, previews} = rack()
+  for (const card of cards) card.disabled = true
+  send('pointerover',2,{pointerType:'mouse'})
+  assert.deepEqual([...inspected],[2])
+  send('click',2,{pointerType:'mouse'})
+  send('pointerout',2,{pointerType:'mouse'})
+  assert.equal(inspected.size,0)
+  send('pointerdown',1)
+  send('pointerup',1)
+  assert.deepEqual([...inspected],[1])
+  assert.equal(highlighted.size,0)
+  reset()
+  assert.deepEqual(previews,[2,undefined,1,undefined])
   assert.deepEqual(discards,[])
 })
 

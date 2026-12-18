@@ -98,7 +98,7 @@ function rules() {
     <p>${t('Make a run of three consecutive numbers in one suit, three matching tiles, or a kong of four. Winds and dragons cannot form runs.','同一花色的連續三張為順子，三張相同為刻子，四張相同可開槓。字牌不能組成順子。')}</p>
     <div class="examples">${[[0,1,2],[13,13,13],[31,31]].map(group => `<div>${group.map(v => tile(v,zh)).join('')}</div>`).join('')}</div>
     <h3>${t('Draw and discard','摸牌與打牌')}</h3>
-    <p>${t('Each player gets 16 tiles. East draws first, then play moves counterclockwise. Hover or slide a finger across your hand to highlight tiles. Lifting after a swipe keeps the tile in your hand. Click or tap once to discard.','每人十六張，東家先摸，逆時針輪流摸打。移動滑鼠或用手指在手牌上滑動可逐張亮起，滑動後放手不會出牌。按一下或輕觸一下即打出。')}</p>
+    <p>${t('Each player gets 16 tiles. East draws first, then play moves counterclockwise. Hover or slide a finger across your hand to highlight matching discards in blue, even between turns. Lifting after a swipe keeps the tile in your hand. Click or tap once to discard.','每人十六張，東家先摸，逆時針輪流摸打。移動滑鼠或用手指在手牌上滑動，四家牌河中的同款牌會亮起藍光，未輪到你也能查看。滑動後放手不會出牌。按一下或輕觸一下即打出。')}</p>
     <h3>${t('Claim or pass','上、碰、槓、食糊')}</h3>
     <p>${t('Only the next player can chow. A win beats a pung or kong, which beat a chow. A kong draws a replacement. Two or three players can win on one discard or rob the same added kong. Each gets the matching bonus. The payer owes each winner separately.','只有下家可以上牌。食糊優先，其次碰或槓，最後上牌。開槓後補牌。同一張出銃牌或加槓牌可一炮雙響或三響。每位贏家各加相應番數，由同一家分別付款。')}</p>
     <h3>${t('Flower steals · 搶花','搶花與相公')}</h3>
@@ -106,7 +106,7 @@ function rules() {
     <p>${t('Flowers normally replace automatically. When one seat has all six or seven exposed flowers, you may be offered Hide. This keeps the flower private. You can only draw and discard for the rest of this hand and can still lose points.','一般自動補花。當六或七張已亮的花都在同一家，摸花時可選「藏花」。花留在暗手，今鋪相公，只能摸打，不能食糊，仍要付分。')}</p>
     <h3>${t('Declare ready · 叮','叮')}</h3>
     <p>${t('Press Ding to highlight eligible discards. Hover, focus or slide across them to see your waits privately. Each count starts at four and subtracts copies in your hand, discards and visible sets. Other players may hold unseen copies.','按「叮」後，可打出的牌會亮起。移動滑鼠、用鍵盤選牌或在手牌上滑動，即可私下預覽叫糊牌。每款由四張扣除自己手牌、牌河及可見面子中的張數，未見的牌可能在別人手上。')}</p>
-    <p>${t('Click or tap a highlighted tile once to discard and declare. Cancel or press Escape to return to normal play. After Ding you can win or pass, but can only discard the new draw. No more chows, pungs or kongs.','點一下亮起的牌即打出並叮。按「取消」或 Esc 可返回正常出牌。叮後不能轉章或上碰槓，仍可食糊或過，否則摸乜打乜。')}</p>
+    <p>${t('Click or tap a highlighted tile once to discard and declare. Cancel or press Escape to return to normal play. After Ding, non-winning draws discard automatically. On a winning draw, choose Win or discard the draw to pass. Flower decisions still pause play. No more chows, pungs or kongs.','點一下亮起的牌即打出並叮。按「取消」或 Esc 可返回正常出牌。叮後不能轉章或上碰槓。摸到叫糊牌可選擇自摸或打出過水，其餘普通牌會自動打出。需要決定如何處理花牌時仍會暫停。')}</p>
     <h3>${t('Scoring · 拉數','計分及拉數')}</h3>
     <p>${t('Seven pairs with a pung, thirteen orphans and sixteen unconnected are also valid. Each payer owes 5 base points plus the listed fan. The host can review awards before redealing. Self-draw charges each opponent.','哩咕哩咕、十三么及十六不搭亦可食糊。每家底分 5 加番數，自摸三家各付全數。房主可在下一鋪前核對牌型。')}</p>
     ${settingsButton()}
@@ -224,8 +224,9 @@ function canDiscard() {
 
 function turnHint() {
   const g = room.game
+  if (g.autoDiscard) return t('Ding · Auto-discarding the draw','已叮 · 自動出牌')
   if (g.dead) return t('Dead hand · Discard a tile','相公 · 請打牌')
-  if (g.players[room.seat].ding) return t('Ding · Discard the new draw','已叮 · 摸乜打乜')
+  if (g.players[room.seat].ding) return t('Ding · Win or discard to pass','已叮 · 可自摸，打出即過')
   if (g.dingOptions.length) return t('Press Ding first to see waits','先按「叮」預覽叫糊牌')
   return matchMedia('(pointer:coarse)').matches
     ? t('Your turn · Tap to discard','輪到你 · 輕觸一下出牌')
@@ -246,17 +247,20 @@ function dingHint() {
     : t('Hover to preview · Click to declare','移動滑鼠預覽 · 按一下出牌叮')
 }
 
-function showWaits(index) {
+function previewTile(index) {
+  const discard = index === undefined ? undefined : room.game.players[room.seat].hand[index]
+  for (const el of main.querySelectorAll('.discards .matching')) el.classList.remove('matching')
+  if (discard !== undefined) {
+    for (const el of main.querySelectorAll(`.discards [data-tile="${discard}"]`)) el.classList.add('matching')
+  }
   if (!choosingDing) return
   const preview = main.querySelector('#ding-preview')
-  if (index === undefined) {
+  const waits = room.game.dingOptions.find(o => o.discard === discard)?.waits
+  if (!waits) {
     preview.textContent = dingHint()
     return
   }
-  const {players, dingOptions} = room.game
-  const discard = players[room.seat].hand[index]
-  const {waits} = dingOptions.find(o => o.discard === discard)
-  const left = unseenTiles(players,room.seat)
+  const left = unseenTiles(room.game.players,room.seat)
   const total = waits.reduce((sum,v) => sum + left[v],0)
   const faces = waits.map(v => `<span class="wait" role="img" aria-label="${label(v,zh)} × ${left[v]}">
     ${tile(v,zh)}<b>×${left[v]}</b>
@@ -290,7 +294,7 @@ function handCards(own) {
     const last = i === own.hand.length-1
     const drawn = allowed && g.drawn && last
     const ready = g.dingOptions.some(o => o.discard === v)
-    const enabled = allowed && v < 34 && (!locked || last) && (!choosingDing || ready)
+    const enabled = allowed && !g.autoDiscard && v < 34 && (!locked || last) && (!choosingDing || ready)
     return button(choosingDing ? 'ding' : 'discard',tile(v,zh),`card${drawn ? ' drawn' : ''}${ready ? ' ready' : ''}`,
       `aria-label="${enabled ? action : ''}${label(v,zh)}" data-index="${i}" ${enabled ? '' : 'disabled'}`)
   }).join('')
@@ -596,10 +600,10 @@ async function copy(link) {
 }
 
 const resetHandInput = bindHandInput(main, index => {
-  if (sending || dialog.open || !room?.game || !canDiscard()) return
+  if (sending || dialog.open || !room?.game || !canDiscard() || room.game.autoDiscard) return
   if (sound) unlockSound()
   request(choosingDing ? 'ding' : 'discard', {index})
-}, showWaits)
+}, previewTile)
 
 // A held key must not repeat a discard.
 document.addEventListener('keydown', e => {

@@ -148,5 +148,5 @@ const faces = Array.from({ length: 42 }, (_, t) => face(t))
 
 export function tile(t, zh, extra = '') {
   if (t === null) return '<span class="tile back"></span>'
-  return `<span class="tile ${extra}" title="${label(t, zh)}">${faces[t]}</span>`
+  return `<span class="tile ${extra}" data-tile="${t}" title="${label(t, zh)}">${faces[t]}</span>`
 }

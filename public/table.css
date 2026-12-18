@@ -35,7 +35,7 @@
   width:100%;height:calc(100cqh - var(--bar));
   display:flex;flex-direction:column;
 }
-.felt {position:relative;container-type:size;flex:1;min-height:0}
+.felt {position:relative;container-type:size;flex:1;min-height:0;margin-top:clamp(27px,4.6cqh,46px)}
 .surface,.felt .player {
   --back:min(6cqh,4cqw);
   --side:min(30.5cqw,79cqh);
@@ -160,6 +160,11 @@
   position:relative;z-index:1;outline:2px solid #ffaf36;background:#ffe7a9;
   box-shadow:0 0 12px 3px #ffc04b;
 }
+.discards .matching {
+  z-index:2;background:#a5f7fa;outline:2px solid #4de7ff;
+  box-shadow:inset 0 0 0 1px #00758a,0 0 12px 3px #15eaffbf;
+}
+.discards .matching.latest {outline-color:#ffaf36;box-shadow:inset 0 0 0 2px #00a6be,0 0 12px 3px #ffc04b}
 .compass {
   --size:calc(var(--unit)*5.95);
   position:absolute;width:var(--size);height:var(--size);transform:translate(-50%,-50%);
@@ -221,7 +226,14 @@
 .ding-badge {flex:none;background:#ffd57e;color:#672810;border-radius:3px;padding:0 3px}
 .player.active {border-color:#ffe198;box-shadow:0 0 16px #f5c06c61,inset 0 0 18px #e9ad402e;color:#ffe2a4}
 .player.active .wind {background:#ffda83;color:#472c10;box-shadow:0 2px #ca8535,0 0 9px #f1ad5266}
-.player.top {right:3%;top:4%;max-width:19cqw}
+.player.top {
+  left:50%;bottom:99%;transform:translateX(-50%);max-width:60cqw;
+  height:clamp(24px,6.3cqh,40px);--medal:1.55em;padding:0 9px 0 4px;
+}
+.player.top .identity {display:flex;align-items:center;gap:10px}
+.player.top .identity small {flex:none;font-size:.92em}
+.player.top .remove {position:static;min-height:0;height:100%;margin:0 -5px 0 -3px}
+.player.top:has(.remove) strong {padding-right:0}
 .player.left,.player.right {
   top:46%;transform:translateY(-50%);max-width:min(21cqw,calc(47cqw - var(--side) - var(--back)));
 }
@@ -298,6 +310,7 @@
 .hand .card.highlighted:enabled .tile {
   transform:translateY(calc(var(--w)*-.22)) rotateX(7deg);outline:2px solid #ffcd62;background:#ffedb8;
 }
+.hand .card.inspected .tile {outline:2px solid #4de7ff;outline-offset:-2px}
 @media (prefers-reduced-motion:reduce) {
   .card .tile {transition:none}
 }
@@ -393,7 +406,7 @@ dialog h2 {padding:0 24px}
   }
   .surface::before {height:72cqh}
   .top .rail {--back:min(3.9cqw,3.85cqh)}
-  .player.top {right:50%;top:1%;transform:translateX(50%);max-width:60cqw}
+  .player.top {bottom:87%}
   .player.left,.player.right {top:92%;max-width:41cqw}
   .player.left {left:3%}
   .player.right {right:3%}
