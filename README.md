@@ -27,6 +27,22 @@ Each bot sees its own hand and public information. All levels take wins. Difficu
 
 Run `node scripts/benchmark-bots.js` for a local comparison over 96 hands. An optional argument sets the number of 24-hand batches. Each batch rotates the fourth seat's difficulty and carries pulls across eight hands per table. The report counts shared wins for every winner and includes outstanding pulls in points per hand. Results vary with the deals.
 
+### Will a bot follow my discard?
+
+Sometimes. If you discard 七萬, [`discardRisk`](lib/bots.js#L86-L100) gives 七萬 one quarter of its usual danger weight **against you**. It checks your whole river, including older discards. [The bot's discard ranking](lib/bots.js#L134-L165) also considers hand progress, unseen tiles, difficulty and 拉數. Two consecutive matching discards trigger no special chase rule or payment.
+
+This [fixed-deal test](test/bots.test.js#L197-L221) gives the Hard bot in South the same opening hand, including 三萬 and 七萬, in all three cases.
+
+| East discards | South draws | South discards |
+| --- | --- | --- |
+| 七萬 | 東 | 七萬 |
+| 三萬 | 東 | 三萬 |
+| 七萬 | 六萬 | 一筒, keeping 六萬 and 七萬 together |
+
+Run `node --test --test-name-pattern="follow a discard" test/bots.test.js` to replay these choices.
+
+To check [blue discard highlights](public/app.js#L250-L255), hover over any tile you hold that appears in a river. The order of play makes no difference. After 叮, [automatic discards](lib/game.js#L193-L200) follow the player's own draw. Each discard goes through the usual [claim checks](lib/game.js#L152-L169).
+
 ## At the table
 
 On a phone, turn the device sideways for play. If rotation is locked, hold the top of your phone to the left. The lobby and results follow the device orientation.
