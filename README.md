@@ -17,6 +17,14 @@ The host can start with four occupied seats. Tap a tile to raise it, then tap it
 
 Local rooms live in memory by default. Restarting the server clears them. `npm run dev` watches server files and restarts on changes. Rooms expire six hours after the last successful change.
 
+## At the table
+
+Each opponent has a row of tile backs. The gap at one end marks a fresh draw. The center number shows tiles left in the wall. Screen readers can still announce each concealed count.
+
+The speaker button mutes the game on this device. After a refresh, tap the page to enable audio. Both interface languages use Cantonese calls for 上、碰、槓、叮、食糊、自摸 and 流局. Calls follow confirmed table changes, so a competing claim that loses priority stays silent.
+
+[`table.mp3`](public/table.mp3) contains a synthesized tile click, seven calls generated offline with the [Canto-TTS Nano default voice](https://huggingface.co/typangaa/canto-tts-nano), and a turn chime. [`sounds.js`](public/sounds.js) plays individual clips locally. No voice service or microphone is needed.
+
 ## Vercel Speed Insights
 
 The game loads [Speed Insights](https://vercel.com/docs/speed-insights/quickstart) from Vercel on HTTPS. The local HTTP server skips it.

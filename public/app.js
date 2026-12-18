@@ -1,6 +1,7 @@
 import { fanByKey } from './fan.js'
 import { openEditor } from './editor.js'
 import { icon, tile, label } from './art.js'
+import { tableCues, unlockSound, playCues, muteSound } from './sounds.js'
 
 const header = document.querySelector('header')
 const main = document.querySelector('main')
@@ -9,7 +10,7 @@ const toast = document.querySelector('#toast')
 const invite = new URLSearchParams(location.search).get('room')?.toUpperCase()
 let zh = localStorage.language === 'zh'
 let sound = localStorage.sound !== 'off'
-let room, selected, timer, toastTimer, audio, session
+let room, selected, timer, toastTimer, session
 let sending = false
 let offline = false
 let pendingRead
@@ -29,18 +30,6 @@ function notify(message) {
   clearTimeout(toastTimer)
   toast.textContent = message
   toastTimer = setTimeout(() => toast.textContent = '', 3300)
-}
-
-function chime() {
-  if (!sound || !audio) return
-  const osc = audio.createOscillator()
-  const gain = audio.createGain()
-  osc.frequency.value = 740
-  gain.gain.value = .08
-  gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .25)
-  osc.connect(gain).connect(audio.destination)
-  osc.start()
-  osc.stop(audio.currentTime + .25)
 }
 
 function nav() {
@@ -150,20 +139,29 @@ function tiles(list) {
   return list.map(v => tile(v,zh)).join('')
 }
 
+function concealedRow(count, drawn) {
+  const label = t(`${count} concealed tiles`, `${count} 張暗牌`)
+  return `<div class="concealed${drawn ? ' has-draw' : ''}" role="img" aria-label="${label}">
+    ${tile(null,zh).repeat(count)}
+  </div>`
+}
+
 function seatView(player,i) {
   const g = room.game
   const pos = ['bottom','right','top','left'][(i-room.seat+4)%4]
   const groups = player.melds.map(m => `<div>${tiles(m.tiles ?? Array(4).fill(null))}</div>`).join('')
   return `<div class="place ${pos} ${i === g.turn && !g.claiming ? 'active' : ''}">
-    <div class="player">
-      <b class="wind">${wind(i)}</b>
-      ${player.ding ? '<b class="ding-badge">叮</b>' : ''}
-      ${i === room.seat && g.dead ? '<b class="ding-badge">相公</b>' : ''}
-      <strong>${name(i)}</strong>
-      ${i !== room.seat ? `<span>${icon('tile')}${player.count}</span>` : ''}
-      ${i !== room.seat && room.seat === room.host ? removeButton(i) : ''}
+    ${i === room.seat ? '' : concealedRow(player.count, i === g.turn && g.drawn && !g.claiming)}
+    <div class="seat-info">
+      <div class="player">
+        <b class="wind">${wind(i)}</b>
+        ${player.ding ? '<b class="ding-badge">叮</b>' : ''}
+        ${i === room.seat && g.dead ? '<b class="ding-badge">相公</b>' : ''}
+        <strong>${name(i)}</strong>
+        ${i !== room.seat && room.seat === room.host ? removeButton(i) : ''}
+      </div>
+      <div class="sets">${groups}<div>${tiles(player.flowers)}</div></div>
     </div>
-    <div class="sets">${groups}<div>${tiles(player.flowers)}</div></div>
     <div class="discards">${player.discards.map((v,j) => tile(v,zh,
       (j === player.dingIndex ? 'declared ' : '') +
       (i === g.last?.seat && j === player.discards.length-1 ? 'latest' : ''))).join('')}</div>
@@ -430,7 +428,7 @@ async function request(action, extra = {}) {
       const details = main.querySelector(`.breakdown[data-seat="${extra.winner}"]`)
       if (details) details.open = true
     }
-    if (room.game && (canDiscard() || room.game.options.length || room.game.result)) chime()
+    if (sound) playCues(tableCues(g, room.game, room.seat))
   } catch {
     if (controller.signal.aborted) return
     if (polling) {
@@ -493,8 +491,8 @@ document.addEventListener('keydown', e => {
 
 document.addEventListener('click', e => {
   const target = e.target.closest('button[data-action]')
+  if (sound && target?.dataset.action !== 'sound') unlockSound()
   if (!target) return
-  if (!audio && window.AudioContext) audio = new AudioContext()
   const index = Number(target.dataset.index)
   const action = target.dataset.action
   switch (action) {
@@ -502,7 +500,10 @@ document.addEventListener('click', e => {
       sound = !sound
       localStorage.sound = sound ? 'on' : 'off'
       nav()
-      chime()
+      if (sound) {
+        unlockSound()
+        playCues(['turn'])
+      } else muteSound()
       break
     case 'language':
       zh = !zh
