@@ -111,6 +111,30 @@ test('an open hand can declare and a claimed declaration tile leaves no false ma
   assert.ok(act(g,1,'choose',0))
   assert.equal(g.players[0].ding,true)
   assert.equal(g.players[0].dingIndex,undefined)
+  assert.equal(g.players[0].oneShotUntil,undefined)
+})
+
+test('一發 covers the first uninterrupted draw, then expires before later wins', () => {
+  for (const at of [0,1,2,3,4,7]) {
+    const g = readyGame()
+    g.wall = [12,13,14,15,16,17,18,19,20]
+    g.wall[at] = 31
+    g.players[0].discards = [32]
+    g.discardCount = 12
+    assert.ok(act(g,0,'ding',16))
+    for (let j=0;j<=at;j++) {
+      const seat = g.turn
+      if (j===at && seat===0) break
+      assert.ok(act(g,seat,'discard',g.players[seat].hand.length-1))
+    }
+    assert.ok(act(g,0,'choose',0))
+    const result = score(emptyLedger(),g)
+    assert.equal(result.points.lines.some(l=>l.key==='first'),at<=3)
+    if (at>3) {
+      g.players[0].oneShotUntil = 16
+      assert.deepEqual(score(emptyLedger(),g),result)
+    }
+  }
 })
 
 function win(previous,winner,from,extraFan=0) {

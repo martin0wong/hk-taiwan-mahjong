@@ -1,5 +1,15 @@
 import { groups, entries } from './fan.js'
 
+export function exchangeSelector(t, mode = 'off', editable = false) {
+  const modes = {off:t('Off','不換牌'),fixed:t('Fixed · 3 tiles','固定換三張'),dice:t('Blue die · 1–6 tiles','藍骰決定 · 一至六張')}
+  return `<label class="advanced exchange-mode">${t('Opening exchange','開局換牌')}
+    <select name="exchangeMode" ${editable ? '' : 'disabled'}>
+      ${Object.entries(modes).map(([key,label]) =>
+        `<option value="${key}" ${key === mode ? 'selected' : ''}>${label}</option>`).join('')}
+    </select>
+  </label>`
+}
+
 // Reuse the table for value overrides and per-hand counts. Only the server
 // can price those counts, using the values locked at the time of the deal.
 export function openEditor({dialog, modal, t, room, review, winner, save}) {
@@ -36,7 +46,11 @@ export function openEditor({dialog, modal, t, room, review, winner, save}) {
       ${t('Advanced · Custom values','進階設定 · 自訂番數')}</label>` : ''}
     ${review ? '' : `<label class="advanced"><input type="checkbox" role="switch" name="oneRob"
       ${settings.oneRob !== false ? 'checked' : ''} ${toggle ? '' : 'disabled'}>
-      ${t('一搶七 · Last flower can beat seven','一搶七 · 摸到尾花可食七花嗰家')}</label>`}
+      ${t('一搶七 · Last flower can beat seven','一搶七 · 摸到尾花可食七花嗰家')}</label>
+    <label class="advanced"><input type="checkbox" role="switch" name="missingWithHonors"
+      ${settings.missingWithHonors ? 'checked' : ''} ${toggle ? '' : 'disabled'}>
+      ${t('缺一門 · Allow winds and dragons','缺一門 · 容許字牌')}</label>
+    ${exchangeSelector(t,settings.exchangeMode,toggle)}`}
     <input type="search" placeholder="${t('Find a hand · 搜尋牌型','搜尋牌型')}" aria-label="${t('Search','搜尋')}">
     <div class="fan-list">${rows}<p hidden>${t('No matches','找不到牌型')}</p></div>
     <div class="error" role="alert"></div>
@@ -94,6 +108,8 @@ export function openEditor({dialog, modal, t, room, review, winner, save}) {
     for (const f of fields) valuesDraft[f.dataset.key] = f.dataset.base
     custom.checked = false
     form.elements.oneRob.checked = true
+    form.elements.missingWithHonors.checked = false
+    form.elements.exchangeMode.value = 'off'
     refresh()
   }
   form.onsubmit = e => {
@@ -108,7 +124,8 @@ export function openEditor({dialog, modal, t, room, review, winner, save}) {
         const n = Number(valuesDraft[f.dataset.key])
         if (Number.isInteger(n) && n >= 0 && n <= 9999 && n !== Number(f.dataset.base)) values[f.dataset.key] = n
       }
-      save('settings',{custom:custom.checked,values,oneRob:form.elements.oneRob.checked})
+      save('settings',{custom:custom.checked,values,oneRob:form.elements.oneRob.checked,
+        missingWithHonors:form.elements.missingWithHonors.checked,exchangeMode:form.elements.exchangeMode.value})
     }
   }
 }

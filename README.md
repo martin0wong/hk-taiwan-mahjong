@@ -19,6 +19,23 @@ Draws and flower replacements happen automatically. Respond to any offered claim
 
 Local rooms live in memory by default. Restarting the server clears them. `npm run dev` watches server files and restarts on changes. Rooms expire six hours after the last successful change.
 
+## Opening exchange · 開局換牌
+
+The host can set **Opening exchange** in the lobby or under **Scoring table · Advanced** between hands. The default is **Off**. In **Fixed** mode red and white roll and everyone passes three tiles. In **Blue die** mode all three dice roll and everyone passes the number on blue, from one to six.
+
+After the opening flower decisions, the dice roll on the felt. When they settle, check the recipient and sender before choosing tiles. Refreshing the page or using reduced motion goes straight to the result. Count yourself as 1 and use the sum of red and white.
+
+| Red + white | Send to |
+| --- | --- |
+| 2, 6, 10 | 下家 · Right |
+| 3, 7, 11 | 對家 · Across |
+| 4, 8, 12 | 上家 · Left |
+| 5, 9 | Reroll all dice. In blue die mode the final blue roll sets the tile count. |
+
+Select any regular tiles from your 16, including mixed suits, winds and dragons. Flowers stay with you. Tap a selected tile to deselect it. **Confirm** locks your choices, even if you refresh. Once all four players confirm, the server exchanges the tiles simultaneously and East draws tile 17. Only you see your own exchange record. Reopen it under **Points · 拉數** during the hand.
+
+See the [exchange rules](lib/exchange.js) and [tests for dice, privacy and simultaneous choices](test/exchange.test.js).
+
 ## Playing with bots
 
 The host picks **Easy**, **Medium** or **Hard** separately for each bot. Use the × in the lobby to free a seat for a friend. Between hands, open **Bot difficulty** to adjust the levels while keeping the same players, scores and 拉數. Only humans can host.
@@ -29,9 +46,9 @@ Run `node scripts/benchmark-bots.js` for a local comparison over 96 hands. An op
 
 ### Will a bot follow my discard?
 
-On the second and third discards, a bot [ranks its choices](lib/bots.js#L141-L171) using hand progress, unseen tiles, difficulty and 拉數. If you discard 七萬, [`discardRisk`](lib/bots.js#L86-L100) gives 七萬 one quarter of its usual danger weight **against you**. It checks your whole river, including older discards.
+On the second and third discards, a bot [ranks its choices](lib/bots.js#L142-L172) using hand progress, unseen tiles, difficulty and 拉數. If you discard 七萬, [`discardRisk`](lib/bots.js#L86-L100) gives 七萬 one quarter of its usual danger weight **against you**. It checks your whole river, including older discards.
 
-After three consecutive matches, [all three bot levels](lib/bots.js#L173-L191) play the fourth copy if they can, to avoid the 5-point fee. Wins, flower decisions and locked 叮 draws take priority.
+After three consecutive matches, [all three bot levels](lib/bots.js#L193-L212) play the fourth copy if they can, to avoid the 5-point fee. Wins, flower decisions and locked 叮 draws take priority.
 
 This [fixed-deal test](test/bots.test.js#L197-L221) gives the Hard bot in South the same opening hand, including 三萬 and 七萬, in all three cases.
 
@@ -43,7 +60,7 @@ This [fixed-deal test](test/bots.test.js#L197-L221) gives the Hard bot in South 
 
 Run `node --test --test-name-pattern="follow a discard" test/bots.test.js` to replay these choices.
 
-To check [blue discard highlights](public/app.js#L257-L262), hover over any tile you hold that appears in a river. The order of play makes no difference. After 叮, [automatic discards](lib/game.js#L196-L200) follow the player's own draw. Each discard goes through the usual [claim checks](lib/game.js#L153-L172).
+To check [blue discard highlights](public/app.js#L267-L272), hover over any tile you hold that appears in a river. The order of play makes no difference. After 叮, [automatic discards](lib/game.js#L202-L206) follow the player's own draw. Each discard goes through the usual [claim checks](lib/game.js#L159-L178).
 
 ## 追牌 and the jackpot
 
@@ -89,6 +106,11 @@ Each wait shows how many copies are unseen. Start with four and subtract your ha
 Click or tap a highlighted tile once to discard and declare. **Cancel 叮** or Escape returns to normal play. Outside Ding mode a gold-marked tile discards normally.
 
 After Ding, the table automatically discards non-winning draws, including ordinary replacement tiles. A winning draw waits for you to choose **Win** or discard that tile to pass. Flower decisions and opportunities to win on another player's discard still wait for your response.
+
+- **一發** lasts through the next three opponents' discards and your first draw. Any chow, pung, kong or your next discard ends it, including an automatic discard.
+- **聽牌自摸** scores 10 by default. This single award includes 自摸 and 聽牌. 天聽 and 地聽 have separate rules.
+- **缺一門** requires exactly two of 萬、筒、索 and no winds or dragons. The host can enable **缺一門 · Allow winds and dragons** in Advanced.
+- **三色三步高** needs three suits with runs starting one rank apart, such as 234索、345萬、456筒. 一色三步高 still permits two-rank steps.
 
 The [default fan table](SCORING.md) lists 109 scoring entries in Chinese and English, with 160 individually editable values. In the lobby or between hands, the host can open **Scoring table · Advanced**, turn on **Custom values**, search by Chinese or English name and save changes. Zero is allowed. Switching off custom scoring keeps the edits available. **Reset defaults** followed by **Save** removes them. Settings apply to the whole room starting with the next deal.
 

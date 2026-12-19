@@ -6,8 +6,7 @@ node_modules/
 *.iml
 
 # references
-INFRASTRUCTURE.md
-scoring reference.jpg
+reference/
 
 # Local test runs, browser screenshots and logs
 tmp/
