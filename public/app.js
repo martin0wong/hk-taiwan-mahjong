@@ -4,7 +4,7 @@ import { icon, tile, label } from './art.js'
 import { tableCues, unlockSound, playCues, muteSound } from './sounds.js'
 import { bindHandInput } from './hand-input.js'
 import { unseenTiles } from './unseen.js'
-import { diceRoll, exchangePanel } from './exchange.js'
+import { diceRoll, exchangePanel, stackPanel } from './exchange.js'
 
 const header = document.querySelector('header')
 const main = document.querySelector('main')
@@ -17,6 +17,7 @@ let room, timer, toastTimer, session
 let sending = false
 let choosingDing = false
 const exchangeSlots = new Set()
+let stackPicks = []
 let showExchange = false
 let rollStartedAt, rolling, rollTimer
 let offline = false
@@ -105,8 +106,9 @@ function rules() {
     <p>${t('Make a run of three consecutive numbers in one suit, three matching tiles, or a kong of four. Winds and dragons cannot form runs.','同一花色的連續三張為順子，三張相同為刻子，四張相同可開槓。字牌不能組成順子。')}</p>
     <div class="examples">${[[0,1,2],[13,13,13],[31,31]].map(group => `<div>${group.map(v => tile(v,zh)).join('')}</div>`).join('')}</div>
     <h3>${t('Opening exchange','開局換牌')}</h3>
-    <p>${t('The host can enable an exchange before East draws. Pick any three tiles in fixed mode, or as many as the blue die shows. Flowers stay with you. Tap again to deselect. Confirm locks your choice until everyone is ready.','房主可開啟換牌，莊家摸牌前四家一起換。固定換三張，或按藍骰點數換一至六張。可選不同花色，花牌不能換。再按一次取消選擇，確認後鎖定，齊人即換。')}</p>
-    <p>${t('Red + white sets the recipient. Send 2/6/10 to the right, 3/7/11 across, and 4/8/12 to the left. On 5 or 9, reroll all dice. In blue die mode, the final blue roll sets the tile count.','紅白骰相加決定方向。2、6、10 給下家，3、7、11 給對家，4、8、12 給上家。5 或 9 重擲全部骰子。使用藍骰時，按最後一次的藍骰點數換牌。')}</p>
+    <p>${t('The host can enable an exchange before East draws. Choose three tiles, or as many as the blue die shows. Flowers stay with you. Tap again to deselect. Confirm locks your choice.','房主可開啟換牌，莊家摸牌前四家一起換。選三張，或按藍骰點數選一至六張。可選不同花色，花牌不能換。再按一次取消選擇，確認後鎖定。')}</p>
+    <p>${t('Single die · On 1 or 6, put three tiles face down. Starting with the dealer, take turns picking one tile from each other player’s stack. On 2 or 4, receive three from the previous player. On 3 or 5, receive three from the next player.','單骰換三張時，擲出 1 或 6，各家放出三張暗牌，由莊家開始依次從其餘三家各揀一張。擲出 2 或 4 收上家三張，3 或 5 收下家三張。')}</p>
+    <p>${t('With two or three dice, red + white sets the recipient. Send 2/6/10 to the right, 3/7/11 across, and 4/8/12 to the left. On 5 or 9, reroll all dice. In blue die mode, the final blue roll sets the tile count.','雙骰或三骰以紅白骰相加決定方向。2、6、10 給下家，3、7、11 給對家，4、8、12 給上家。5 或 9 重擲全部骰子。使用藍骰時，按最後一次的藍骰點數換牌。')}</p>
     <h3>${t('Draw and discard','摸牌與打牌')}</h3>
     <p>${t('Each player gets 16 tiles. East draws first, then play moves counterclockwise. Hover or slide a finger across your hand to highlight matching discards in blue, even between turns. Lifting after a swipe keeps the tile in your hand. Click or tap once to discard.','每人十六張，東家先摸，逆時針輪流摸打。移動滑鼠或用手指在手牌上滑動，四家牌河中的同款牌會亮起藍光，未輪到你也能查看。滑動後放手不會出牌。按一下或輕觸一下即打出。')}</p>
     <h3>${t('Claim or pass','上、碰、槓、食糊')}</h3>
@@ -189,13 +191,13 @@ function concealedRow(count, drawn) {
 function playerLabel(player,i) {
   const total = room.score.totals[i]
   const g = room.game
-  return `<div class="player ${position(i)}${i === g.turn && !g.claiming && !g.exchange ? ' active' : ''}">
+  return `<div class="player ${position(i)}${i === g.turn && !g.claiming && !g.exchange?.ready ? ' active' : ''}">
     <b class="wind">${wind(i)}</b>
     <div class="identity">
       <strong title="${name(i)}">${name(i)}</strong>
       <small><span title="${total} ${t('pts','分')}">${total > 0 ? '+' : ''}${total} ${t('pts','分')}</span>
         ${player.ding ? '<b class="ding-badge">叮</b>' : ''}
-        ${!rolling && g.exchange?.ready[i] ? `<b class="ding-badge" aria-label="${t('Ready','已選好')}">✓</b>` : ''}
+        ${!rolling && g.exchange?.ready?.[i] ? `<b class="ding-badge" aria-label="${t('Ready','已選好')}">✓</b>` : ''}
         ${i === room.seat && g.dead ? '<b class="ding-badge">相公</b>' : ''}
       </small>
     </div>
@@ -310,7 +312,7 @@ function handCards(own) {
   return own.hand.map((v,i) => {
     if (g.exchange) {
       const selected = g.exchange.selected?.includes(i) ?? exchangeSlots.has(i)
-      const disabled = rolling || g.exchange.selected || v >= 34
+      const disabled = rolling || g.exchange.stacks || g.exchange.selected || v >= 34
       return button('pick',tile(v,zh),'card',
         `aria-pressed="${selected}" aria-label="${label(v,zh)}" data-index="${i}" ${disabled ? 'disabled' : ''}`)
     }
@@ -332,6 +334,12 @@ function actionButtons() {
     : t('Rolling for the exchange…','開局換牌 · 擲骰中…')}</span>`
   if (showExchange) return button('continue',t('Continue','繼續'),'gold')
   const exchange = room.game.exchange
+  if (exchange?.stacks) {
+    if (room.game.turn !== room.seat) return `<span role="status">${t('Waiting for picks…','等待揀牌…')}</span>`
+    const count = stackPicks.filter(Number.isInteger).length
+    return `<span role="status">${t('Selected','已揀')} · ${count}/3</span>
+      ${button('collect',t('Take tiles','收牌'),'gold',count === 3 ? '' : 'disabled')}`
+  }
   if (exchange) {
     if (exchange.selected) return `<span role="status">${t('Locked in · Waiting for others…','已確認 · 等待其他玩家…')}</span>`
     return `<span role="status">${t('Select tiles','選擇換牌')} · ${exchangeSlots.size}/${exchange.count}</span>
@@ -469,6 +477,9 @@ function table() {
   const g = room.game
   if (g.result) return result()
   const exchange = g.exchange ?? (showExchange ? g.exchanged : null)
+  const panel = rolling ? rolling.html : exchange?.stacks
+    ? stackPanel(exchange,g.turn,room.seat,stackPicks,name,t,tiles)
+    : exchange ? exchangePanel(exchange,room.seat,name,t,tiles) : ''
   const rows = Math.max(3,...g.players.map(p => Math.ceil(p.discards.length/6)))
   return `<section class="table">
     <div class="felt" style="--rows:${rows}">
@@ -477,7 +488,7 @@ function table() {
         ${g.players.map(seatView).join('')}
       </div>
       ${g.players.map((player,i) => i === room.seat ? '' : playerLabel(player,i)).join('')}
-      ${rolling ? rolling.html : exchange ? exchangePanel(exchange,room.seat,name,t,tiles) : ''}
+      ${panel}
     </div>
     <div id="rack">${controls()}</div>
   </section>`
@@ -519,6 +530,7 @@ function reset() {
   room = session = undefined
   choosingDing = false
   exchangeSlots.clear()
+  stackPicks = []
   showExchange = false
   offline = false
   dialog.close()
@@ -587,13 +599,17 @@ async function request(action, extra = {}) {
          JSON.stringify(data.settings) !== JSON.stringify(room?.settings))) dialog.close()
     if (dialog.querySelector('.scores') && (!data.game || data.game.result)) dialog.close()
     if (!data.game?.dingOptions.length || data.game.number !== g?.number || data.game.move !== g?.move) choosingDing = false
-    if (!data.game?.exchange || data.game.number !== g?.number || data.game.exchange.selected) exchangeSlots.clear()
+    const exchange = data.game?.exchange
+    if (!exchange || data.game.number !== g?.number || exchange.selected || exchange.stacks) exchangeSlots.clear()
+    if (data.game?.number !== g?.number || data.game?.move !== g?.move) {
+      stackPicks = exchange?.stacks?.map(stack => stack.count === 1 ? 0 : null) ?? []
+    }
     if (data.game && data.game.number !== g?.number) {
       clearTimeout(toastTimer)
       toast.textContent = ''
     }
     // A first read restores an existing seat. Only animate a new exchange.
-    if (room && data.game?.exchange && (!g?.exchange || data.game.number !== g.number)) rollStartedAt = performance.now()
+    if (room && exchange?.ready && (!g?.exchange || data.game.number !== g.number)) rollStartedAt = performance.now()
     if (!data.game?.exchanged || data.game.result) showExchange = false
     else if (g?.exchange || (data.game.number !== g?.number && data.game.exchanged.opening)) showExchange = true
     const potChanged = room?.score?.ledger.jackpot !== data.score?.ledger.jackpot
@@ -682,7 +698,7 @@ async function copy(link) {
 const resetHandInput = bindHandInput(main, index => {
   if (sending || rolling || dialog.open || !room?.game) return
   const exchange = room.game.exchange
-  if (exchange && !exchange.selected) {
+  if (exchange?.ready && !exchange.selected) {
     if (exchangeSlots.has(index)) exchangeSlots.delete(index)
     else if (exchangeSlots.size < exchange.count) exchangeSlots.add(index)
     else return
@@ -709,6 +725,17 @@ document.addEventListener('click', e => {
   const index = Number(target.dataset.index)
   const action = target.dataset.action
   switch (action) {
+    case 'stack': {
+      if (sending || room.game.turn !== room.seat) break
+      const stack = Number(target.dataset.stack)
+      stackPicks[stack] = index
+      for (const pick of target.parentElement.children) pick.setAttribute('aria-pressed',String(pick === target))
+      main.querySelector('.actions').innerHTML = actionButtons()
+      break
+    }
+    case 'collect':
+      request('collect',{indices:stackPicks})
+      break
     case 'exchange':
       if (room?.game?.exchange?.count === exchangeSlots.size) request('exchange',{indices:[...exchangeSlots]})
       break

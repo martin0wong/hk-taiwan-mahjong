@@ -1,7 +1,8 @@
 import { groups, entries } from './fan.js'
 
 export function exchangeSelector(t, mode = 'off', editable = false) {
-  const modes = {off:t('Off','不換牌'),fixed:t('Fixed · 3 tiles','固定換三張'),dice:t('Blue die · 1–6 tiles','藍骰決定 · 一至六張')}
+  const modes = {off:t('Off','不換牌'),single:t('Single die · 3 tiles','單骰換三張'),
+    fixed:t('Fixed · 3 tiles','固定換三張'),dice:t('Blue die · 1–6 tiles','藍骰決定 · 一至六張')}
   return `<label class="advanced exchange-mode">${t('Opening exchange','開局換牌')}
     <select name="exchangeMode" ${editable ? '' : 'disabled'}>
       ${Object.entries(modes).map(([key,label]) =>

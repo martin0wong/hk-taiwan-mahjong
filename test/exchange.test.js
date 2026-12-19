@@ -10,7 +10,9 @@ import { diceRoll } from '../public/exchange.js'
 
 const orderedWall = () => Array.from({length:144},(_,i) => i < 136 ? Math.floor(i/4) : i-102)
 const send = (g,seat,indices) => play(g,seat,{action:'exchange',number:g.number,move:g.move,indices})
-const allTiles = g => [...g.wall,...g.players.flatMap(p=>[...p.hand,...p.flowers])].sort((a,b)=>a-b)
+const collect = (g,seat,indices,move=g.move) => play(g,seat,{action:'collect',number:g.number,move,indices})
+const allTiles = g => [...g.wall,...g.players.flatMap(p=>[...p.hand,...p.flowers]),
+  ...(g.exchange?.stacks?.flat() ?? [])].sort((a,b)=>a-b)
 const faces = frame => [...frame.html.matchAll(/data-value="(\d)"/g)].map(m => Number(m[1]))
 function roll(mode, ...values) {
   return rollExchange(mode,()=>{
@@ -68,6 +70,101 @@ test('fixed mode rerolls both direction dice and always exchanges three tiles', 
     elapsed += frame.remaining
   }
   assert.equal(diceRoll(fixed,elapsed),undefined)
+})
+
+function submitSingle(face, dealer) {
+  const g = deal(dealer,7,{wall:orderedWall(),exchangeMode:'single'})
+  g.exchange = roll('single',face)
+  const opening = tableView(g,dealer)
+  assert.deepEqual(faces(diceRoll(opening.exchange,0)),[face])
+  assert.equal(opening.exchange.count,3)
+  assert.equal(collect(g,dealer,[0,0,0]),false)
+  for (const i of [3,1,0,2]) {
+    assert.ok(send(g,i,[3*i,3*i+1,3*i+2]))
+  }
+  assert.equal(g.move,1)
+  return g
+}
+
+test('single die receives three from 上家 on 2/4 and from 下家 on 3/5, with no rerolls', () => {
+  for (const face of [2,3,4,5]) {
+    const g = submitSingle(face,2)
+    assert.equal(g.exchange,undefined)
+    assert.equal(g.turn,2)
+    assert.equal(g.drawn,true)
+    for (let i=0;i<4;i++) {
+      const source = (i+([2,4].includes(face) ? 3 : 1))%4
+      const view = tableView(g,i)
+      const incoming = [3*source,3*source+1,3*source+2]
+      assert.deepEqual(view.exchanged.received,incoming)
+      assert.deepEqual(view.exchanged.sent,[3*i,3*i+1,3*i+2])
+      assert.ok(incoming.every(tile=>view.players[i].hand.filter(v=>v===tile).length===2))
+      assert.equal(view.players[i].count,i===2 ? 17 : 16)
+    }
+    assert.deepEqual(allTiles(g),orderedWall())
+  }
+})
+
+test('single die 1/6 starts with the dealer, takes one tile per opponent and keeps all faces private', () => {
+  for (const face of [1,6]) for (const dealer of [0,1,2,3]) {
+    const g = submitSingle(face,dealer)
+    const stacks = Array.from({length:4},(_,i)=>[3*i,3*i+1,3*i+2])
+    const received = []
+    assert.deepEqual(g.players.map(p=>p.hand.length),[13,13,13,13])
+    assert.deepEqual(allTiles(g),orderedWall())
+    for (let turn=0;turn<4;turn++) {
+      const seat = (dealer+turn)%4
+      const from = [(seat+3)%4,(seat+2)%4,(seat+1)%4]
+      assert.equal(g.turn,seat)
+      assert.equal(g.drawn,false)
+      assert.equal(g.move,1+turn)
+      assert.equal(g.wall.length,80)
+      const view = tableView(g,seat)
+      const other = tableView(g,from[0])
+      assert.deepEqual(view.exchange.stacks,from.map(i=>({seat:i,count:stacks[i].length})))
+      assert.equal(view.exchange.sent,undefined)
+      assert.equal(view.exchange.received,undefined)
+      assert.deepEqual(view.exchange,other.exchange)
+      assert.equal(other.players[seat].hand,null)
+      assert.deepEqual(tableCues(undefined,view,seat),['turn'])
+      assert.deepEqual(tableCues(undefined,other,from[0]),[])
+      const choices = from.map((i,j)=>j%stacks[i].length)
+      received[seat] = from.map((i,j)=>stacks[i].splice(choices[j],1)[0])
+      assert.ok(collect(g,seat,choices))
+      assert.equal(collect(g,seat,choices,1+turn),false)
+      assert.deepEqual(allTiles(g),orderedWall())
+    }
+    assert.equal(g.exchange,undefined)
+    assert.equal(g.turn,dealer)
+    assert.equal(g.move,5)
+    assert.equal(g.wall.length,79)
+    assert.equal(g.drawn,true)
+    assert.equal(g.discardCount,0)
+    for (let seat=0;seat<4;seat++) {
+      const view=tableView(g,seat)
+      assert.deepEqual(view.exchanged.received,received[seat])
+      assert.deepEqual(view.exchanged.sources,received[seat].map(t=>Math.floor(t/3)))
+      assert.equal(new Set(view.exchanged.sources).size,3)
+      assert.ok(!view.exchanged.sources.includes(seat))
+      assert.deepEqual(view.exchanged.sent,[3*seat,3*seat+1,3*seat+2])
+      assert.equal(view.players[seat].count,seat===dealer ? 17 : 16)
+      assert.ok(received[seat].every(tile=>view.players[seat].hand.filter(v=>v===tile).length===2))
+    }
+  }
+})
+
+test('invalid, stale and out-of-turn stack picks cannot partially take tiles', () => {
+  const g=submitSingle(6,1)
+  assert.ok(collect(g,1,[1,1,1]))
+  const before = structuredClone(g)
+  for (const invalid of [null,{},[0,0],[0,0,0,0],[0,,0],[0,-1,0],[0,0,2],[0,'1',1],[0,0,.5]]) {
+    assert.equal(collect(g,2,invalid),false)
+  }
+  assert.equal(collect(g,2,[0,0,0],1),false)
+  assert.equal(collect(g,3,[0,0,0]),false)
+  assert.equal(send(g,2,[0,1,2]),false)
+  assert.equal(play(g,2,{action:'discard',index:1,move:g.move,number:g.number}),false)
+  assert.deepEqual(g,before)
 })
 
 test('all recipients and counts use simultaneous private selections before East draws', () => {
@@ -221,6 +318,43 @@ test('host settings, concurrent confirmations, reconnect, duplicate submission a
   assert.equal(next.game.exchange,undefined)
   assert.equal(next.game.exchanged,undefined)
   assert.equal(next.game.players[0].count,17)
+})
+
+test('single die resumes the current picking turn and bots pick one seat at a time',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:10000})
+  const {send,code} = await roomWithSeats(true)
+  const settings=await send(0,'settings',{version:4,custom:false,values:{},exchangeMode:'single'})
+  assert.equal(settings.settings.exchangeMode,'single')
+  const start=await send(0,'start',{version:5})
+  assert.equal(start.game.exchange.white,null)
+  const raw=await read(code)
+  const room=JSON.parse(raw)
+  room.game.exchange=roll('single',1)
+  assert.ok(await save(code,raw,room))
+  const number=start.game.number
+  await send(0,'exchange',{number,move:0,indices:[0,1,2]})
+  t.mock.timers.tick(800)
+  const picking=await send(0,'read')
+  assert.equal(picking.game.turn,0)
+  assert.equal(picking.pollAfter,undefined)
+  t.mock.timers.tick(5000)
+  assert.deepEqual((await send(0,'read')).game,picking.game)
+  const pick={number,move:1,indices:[1,2,0]}
+  const replies=await Promise.all([send(0,'collect',pick),send(0,'collect',pick)])
+  assert.equal(replies.filter(r=>r.error==='stale').length,1)
+  for(let i=1;i<=3;i++){
+    const state=await send(0,'read')
+    assert.equal(state.game.turn,i)
+    assert.equal(state.game.move,i+1)
+    assert.ok(state.game.exchange.stacks)
+    assert.equal(state.pollAfter,800)
+    t.mock.timers.tick(800)
+  }
+  const after=await send(0,'read')
+  assert.equal(after.game.players[0].count,17)
+  assert.equal(after.game.exchanged.received.length,3)
+  assert.equal(after.game.turn,0)
+  assert.deepEqual(allTiles(JSON.parse(await read(code)).game),orderedWall())
 })
 
 test('all three bot levels lock in together and wait for the human', async t=>{

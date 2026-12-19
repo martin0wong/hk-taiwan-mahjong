@@ -36,14 +36,44 @@ export function diceRoll({red,white,blue,rerolls = []}, elapsed) {
   const duration = attempt ? repeat : first
   const html = `<div class="rolling-dice${attempt ? ' reroll' : ''}" aria-hidden="true"
     style="--elapsed:${-time}ms;--flight:${duration-500}ms">
-    ${cube('red',r,prior?.[0])}${cube('white',w,prior?.[1])}
+    ${cube('red',r,prior?.[0])}${w ? cube('white',w,prior?.[1]) : ''}
     ${b ? cube('blue',b,prior?.[2]) : ''}
   </div>`
   return {html,remaining:duration-time,reroll:prior && prior[0]+prior[1]}
 }
 
+export function stackPanel(info, turn, seat, picks, name, t, tiles) {
+  const active = turn === seat
+  const prompt = active ? t('Pick one from each stack','每家選一張') : name(turn) + t(' is picking',' 選牌中')
+  return `<section class="exchange-panel stack-panel" aria-label="${t('Pick tiles','揀牌')}">
+    <div class="roll">${die('red-die',info.red,t('Red','紅骰'))}<b>${prompt}</b></div>
+    <div class="stacks">${info.stacks.map(({seat:owner,count},i) => `
+      <div class="stack" role="group" aria-label="${name(owner)}">
+        <strong>${name(owner)}</strong>
+        <div>${Array.from({length:count},(_,j) =>
+          `<button data-action="stack" data-stack="${i}" data-index="${j}" ${active ? '' : 'disabled'}
+            aria-pressed="${active && picks[i] === j}" aria-label="${name(owner)} · ${j+1}/${count}">${tiles([null])}</button>`
+        ).join('')}</div>
+      </div>`).join('')}
+    </div>
+  </section>`
+}
+
 export function exchangePanel(info, seat, name, t, tiles) {
   const {red,white,blue,offset,received} = info
+  const redDie = die('red-die',red,t('Red','紅骰'))
+  const ready = received ? '' : `${info.ready.filter(Boolean).length}/4 ${t('ready','已選好')}`
+  if (offset === null) {
+    return `<section class="exchange-panel" aria-label="${t('Opening exchange','開局換牌')}">
+      <div class="roll">${redDie}<b>${t('One from each player','每家取一張')}</b></div>
+      ${received ? `<div class="exchange-row"><span>${t('Placed','放出')}</span><div>${tiles(info.sent)}</div></div>
+        <div class="stacks">${info.sources.map((owner,i) =>
+          `<div class="stack"><strong>${t('From ','來自 ')}${name(owner)}</strong>${tiles([received[i]])}</div>`
+        ).join('')}</div>` :
+        `<strong>${t('Put 3 tiles face down','放出三張暗牌')}</strong>
+        <small>${t('Dealer picks first','莊家先揀')} · ${ready}</small>`}
+    </section>`
+  }
   const count = info.count ?? received.length
   const to = name((seat+offset)%4)
   const from = name((seat+4-offset)%4)
@@ -51,15 +81,16 @@ export function exchangePanel(info, seat, name, t, tiles) {
   const amount = t(`${count} tile${count===1?'':'s'}`,`${count} 張`)
   return `<section class="exchange-panel" aria-label="${t('Opening exchange','開局換牌')}">
     <div class="roll">
-      ${die('red-die',red,t('Red','紅骰'))} + ${die('white-die',white,t('White','白骰'))}
+      ${redDie}
+      ${white ? `+ ${die('white-die',white,t('White','白骰'))}
       <b>= ${red+white} · ${direction}</b>
       <i></i>
       ${blue ? die('blue-die',blue,t('Blue','藍骰')) : t('Fixed','固定')}
-      <b>${amount}</b>
+      <b>${amount}</b>` : `<b>${offset === 1 ? t('3 from previous player','上家給你三張') : t('3 from next player','下家給你三張')}</b>`}
     </div>
     ${received ? `<div class="exchange-row"><span>${t('Sent to','交給')} ${to}</span><div>${tiles(info.sent)}</div></div>
       <div class="exchange-row"><span>${t('From','來自')} ${from}</span><div>${tiles(received)}</div></div>` :
       `<strong>${t('Send to','交給')} ${to}</strong>
-      <small>${t('Receive from','收牌來自')} ${from} · ${info.ready.filter(Boolean).length}/4 ${t('ready','已選好')}</small>`}
+      <small>${t('Receive from','收牌來自')} ${from} · ${ready}</small>`}
   </section>`
 }

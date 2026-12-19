@@ -21,9 +21,25 @@ Local rooms live in memory by default. Restarting the server clears them. `npm r
 
 ## Opening exchange · 開局換牌
 
-The host can set **Opening exchange** in the lobby or under **Scoring table · Advanced** between hands. The default is **Off**. In **Fixed** mode red and white roll and everyone passes three tiles. In **Blue die** mode all three dice roll and everyone passes the number on blue, from one to six.
+The host can set **Opening exchange** in the lobby or under **Scoring table · Advanced** between hands. The default is **Off**. After the opening flower decisions, the dice roll on the felt. Refreshing the page or using reduced motion goes straight to the result.
 
-After the opening flower decisions, the dice roll on the felt. When they settle, check the recipient and sender before choosing tiles. Refreshing the page or using reduced motion goes straight to the result. Count yourself as 1 and use the sum of red and white.
+Select regular tiles from your 16, including mixed suits, winds and dragons. Flowers stay with you. Tap a selected tile to deselect it. **Confirm** locks your choices, even if you refresh. East draws tile 17 after the exchange finishes. Reopen your private exchange record under **Points · 拉數**.
+
+### Single die · 單骰換三張
+
+Everyone puts out three tiles face down. One red die determines how you receive three back.
+
+| Roll | Receive |
+| --- | --- |
+| 1, 6 | Pick one tile from each of the three other players’ stacks, starting with the dealer. |
+| 2, 4 | Take all three from 上家, the previous player. Your three go to 下家. |
+| 3, 5 | Take all three from 下家, the next player. Your three go to 上家. |
+
+On 1 or 6, the dealer picks first, then each seat in turn order. Choose one back in each named stack. Tap another back in the same stack to change your pick. A sole remaining tile is preselected. Press **Take tiles** to confirm all three. The next player picks from the remaining tiles. The other rolls exchange all four sets simultaneously.
+
+### Two or three dice
+
+In **Fixed** mode red and white roll and everyone passes three tiles. In **Blue die** mode all three dice roll and everyone passes the number on blue, from one to six. Count yourself as 1 and use the sum of red and white.
 
 | Red + white | Send to |
 | --- | --- |
@@ -32,9 +48,7 @@ After the opening flower decisions, the dice roll on the felt. When they settle,
 | 4, 8, 12 | 上家 · Left |
 | 5, 9 | Reroll all dice. In blue die mode the final blue roll sets the tile count. |
 
-Select any regular tiles from your 16, including mixed suits, winds and dragons. Flowers stay with you. Tap a selected tile to deselect it. **Confirm** locks your choices, even if you refresh. Once all four players confirm, the server exchanges the tiles simultaneously and East draws tile 17. Only you see your own exchange record. Reopen it under **Points · 拉數** during the hand.
-
-See the [exchange rules](lib/exchange.js) and [tests for dice, privacy and simultaneous choices](test/exchange.test.js).
+See the [exchange rules](lib/exchange.js) and [tests for dice, privacy and turn order](test/exchange.test.js).
 
 ## Playing with bots
 
@@ -48,7 +62,7 @@ Run `node scripts/benchmark-bots.js` for a local comparison over 96 hands. An op
 
 On the second and third discards, a bot [ranks its choices](lib/bots.js#L142-L172) using hand progress, unseen tiles, difficulty and 拉數. If you discard 七萬, [`discardRisk`](lib/bots.js#L86-L100) gives 七萬 one quarter of its usual danger weight **against you**. It checks your whole river, including older discards.
 
-After three consecutive matches, [all three bot levels](lib/bots.js#L193-L212) play the fourth copy if they can, to avoid the 5-point fee. Wins, flower decisions and locked 叮 draws take priority.
+After three consecutive matches, [all three bot levels](lib/bots.js#L193-L216) play the fourth copy if they can, to avoid the 5-point fee. Wins, flower decisions and locked 叮 draws take priority.
 
 This [fixed-deal test](test/bots.test.js#L197-L221) gives the Hard bot in South the same opening hand, including 三萬 and 七萬, in all three cases.
 
@@ -60,7 +74,7 @@ This [fixed-deal test](test/bots.test.js#L197-L221) gives the Hard bot in South 
 
 Run `node --test --test-name-pattern="follow a discard" test/bots.test.js` to replay these choices.
 
-To check [blue discard highlights](public/app.js#L267-L272), hover over any tile you hold that appears in a river. The order of play makes no difference. After 叮, [automatic discards](lib/game.js#L202-L206) follow the player's own draw. Each discard goes through the usual [claim checks](lib/game.js#L159-L178).
+To check [blue discard highlights](public/app.js#L269-L274), hover over any tile you hold that appears in a river. The order of play makes no difference. After 叮, [automatic discards](lib/game.js#L202-L206) follow the player's own draw. Each discard goes through the usual [claim checks](lib/game.js#L159-L178).
 
 ## 追牌 and the jackpot
 
