@@ -11,6 +11,7 @@ import { diceRoll } from '../public/exchange.js'
 const orderedWall = () => Array.from({length:144},(_,i) => i < 136 ? Math.floor(i/4) : i-102)
 const send = (g,seat,indices) => play(g,seat,{action:'exchange',number:g.number,move:g.move,indices})
 const allTiles = g => [...g.wall,...g.players.flatMap(p=>[...p.hand,...p.flowers])].sort((a,b)=>a-b)
+const faces = frame => [...frame.html.matchAll(/data-value="(\d)"/g)].map(m => Number(m[1]))
 function roll(mode, ...values) {
   return rollExchange(mode,()=>{
     assert.ok(values.length)
@@ -18,7 +19,7 @@ function roll(mode, ...values) {
   })
 }
 
-test('red and white count from the sender and reroll 5 and 9 without changing blue', () => {
+test('red and white count from the sender and totals of 5 or 9 reroll every die', () => {
   const directions = {2:1,3:2,4:3,6:1,7:2,8:3,10:1,11:2,12:3}
   for (let red=1;red<=6;red++) for (let white=1;white<=6;white++) {
     const {offset,count,blue} = roll('fixed',red,white,1,1)
@@ -27,36 +28,46 @@ test('red and white count from the sender and reroll 5 and 9 without changing bl
     assert.equal(blue,null)
   }
   for (let n=1;n<=6;n++) {
-    const dice = roll('dice',n,1,4,6,3,6,6)
+    const dice = roll('dice',2,1,4,5,6,3,n,6,6)
     assert.deepEqual([dice.blue,dice.count,dice.red,dice.white,dice.offset],[n,n,6,6,3])
-    assert.deepEqual(dice.rerolls,[[1,4],[6,3]])
+    assert.deepEqual(dice.rerolls,[[1,4,2],[6,3,5]])
   }
 })
 
-test('the opening animation shows actual throws in order and holds blue through rerolls', () => {
+test('the animation shows all three dice on each throw and only the final blue count is accepted', () => {
   const g = deal(0,1,{exchangeMode:'dice',wall:orderedWall()})
-  g.exchange = roll('dice',2,1,4,6,3,4,4)
-  const faces = frame => [...frame.html.matchAll(/data-value="(\d)"/g)].map(m => Number(m[1]))
+  g.exchange = roll('dice',2,1,4,5,6,3,3,4,4)
   const info = tableView(g,0).exchange
   const first = diceRoll(info,0)
   assert.deepEqual(faces(first),[1,4,2])
-  assert.doesNotMatch(first.html,/settled/)
-  assert.ok(send(g,1,[0,1]))
+  assert.equal(info.count,3)
+  assert.equal(send(g,1,[0,1]),false)
+  assert.equal(send(g,1,[0,1,2,3,4]),false)
+  assert.ok(send(g,1,[0,1,2]))
   const poll = tableView(g,0).exchange
   const midway = diceRoll(poll,800)
   assert.deepEqual(faces(midway),faces(first))
   assert.equal(midway.remaining,first.remaining-800)
   const next = diceRoll(poll,first.remaining)
   assert.equal(next.reroll,5)
-  assert.match(next.html,/blue settled/)
-  assert.deepEqual(faces(next),[6,3,2])
+  assert.deepEqual(faces(next),[6,3,5])
   const last = diceRoll(poll,first.remaining+next.remaining)
   assert.equal(last.reroll,9)
-  assert.deepEqual(faces(last),[info.red,info.white,info.blue])
+  assert.deepEqual(faces(last),[4,4,3])
   assert.equal(diceRoll(poll,first.remaining+next.remaining+last.remaining),undefined)
-  const fixed = diceRoll(roll('fixed',4,6),0)
-  assert.deepEqual(faces(fixed),[4,6])
-  assert.equal(diceRoll(roll('fixed',4,6),fixed.remaining),undefined)
+})
+
+test('fixed mode rerolls both direction dice and always exchanges three tiles', () => {
+  const fixed = roll('fixed',1,4,6,3,4,6)
+  assert.deepEqual(fixed.rerolls,[[1,4],[6,3]])
+  assert.equal(fixed.count,3)
+  let elapsed = 0
+  for (const pair of [[1,4],[6,3],[4,6]]) {
+    const frame = diceRoll(fixed,elapsed)
+    assert.deepEqual(faces(frame),pair)
+    elapsed += frame.remaining
+  }
+  assert.equal(diceRoll(fixed,elapsed),undefined)
 })
 
 test('all recipients and counts use simultaneous private selections before East draws', () => {

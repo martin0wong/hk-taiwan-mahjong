@@ -106,7 +106,7 @@ function rules() {
     <div class="examples">${[[0,1,2],[13,13,13],[31,31]].map(group => `<div>${group.map(v => tile(v,zh)).join('')}</div>`).join('')}</div>
     <h3>${t('Opening exchange','開局換牌')}</h3>
     <p>${t('The host can enable an exchange before East draws. Pick any three tiles in fixed mode, or as many as the blue die shows. Flowers stay with you. Tap again to deselect. Confirm locks your choice until everyone is ready.','房主可開啟換牌，莊家摸牌前四家一起換。固定換三張，或按藍骰點數換一至六張。可選不同花色，花牌不能換。再按一次取消選擇，確認後鎖定，齊人即換。')}</p>
-    <p>${t('Red + white sets the recipient. Send 2/6/10 to the right, 3/7/11 across, and 4/8/12 to the left. On 5 or 9, only red and white roll again.','紅白骰相加決定方向。2、6、10 給下家，3、7、11 給對家，4、8、12 給上家。5 或 9 只重擲紅白骰。')}</p>
+    <p>${t('Red + white sets the recipient. Send 2/6/10 to the right, 3/7/11 across, and 4/8/12 to the left. On 5 or 9, reroll all dice. In blue die mode, the final blue roll sets the tile count.','紅白骰相加決定方向。2、6、10 給下家，3、7、11 給對家，4、8、12 給上家。5 或 9 重擲全部骰子。使用藍骰時，按最後一次的藍骰點數換牌。')}</p>
     <h3>${t('Draw and discard','摸牌與打牌')}</h3>
     <p>${t('Each player gets 16 tiles. East draws first, then play moves counterclockwise. Hover or slide a finger across your hand to highlight matching discards in blue, even between turns. Lifting after a swipe keeps the tile in your hand. Click or tap once to discard.','每人十六張，東家先摸，逆時針輪流摸打。移動滑鼠或用手指在手牌上滑動，四家牌河中的同款牌會亮起藍光，未輪到你也能查看。滑動後放手不會出牌。按一下或輕觸一下即打出。')}</p>
     <h3>${t('Claim or pass','上、碰、槓、食糊')}</h3>
@@ -328,7 +328,7 @@ function handCards(own) {
 
 function actionButtons() {
   if (rolling) return `<span role="status">${rolling.reroll
-    ? rolling.reroll + t(' · Reroll red and white',' · 重擲紅白骰')
+    ? rolling.reroll + t(' · Reroll all dice',' · 重擲全部骰子')
     : t('Rolling for the exchange…','開局換牌 · 擲骰中…')}</span>`
   if (showExchange) return button('continue',t('Continue','繼續'),'gold')
   const exchange = room.game.exchange

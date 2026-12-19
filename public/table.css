@@ -302,7 +302,6 @@
 }
 .cube circle {stroke:#0003;stroke-width:.5}
 .roller,.roller::before,.bounce,.cube {animation-delay:calc(var(--elapsed) + var(--delay))}
-.roller.settled,.roller.settled::before,.settled .bounce,.settled .cube {animation:none}
 @keyframes glide {
   from {transform:translate(var(--dx),var(--dy))}
   to {transform:translate(0,0)}

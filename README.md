@@ -30,7 +30,7 @@ After the opening flower decisions, the dice roll on the felt. When they settle,
 | 2, 6, 10 | 下家 · Right |
 | 3, 7, 11 | 對家 · Across |
 | 4, 8, 12 | 上家 · Left |
-| 5, 9 | Reroll red and white only |
+| 5, 9 | Reroll all dice. In blue die mode the final blue roll sets the tile count. |
 
 Select any regular tiles from your 16, including mixed suits, winds and dragons. Flowers stay with you. Tap a selected tile to deselect it. **Confirm** locks your choices, even if you refresh. Once all four players confirm, the server exchanges the tiles simultaneously and East draws tile 17. Only you see your own exchange record. Reopen it under **Points · 拉數** during the hand.
 

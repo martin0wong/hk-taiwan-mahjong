@@ -11,13 +11,13 @@ function die(color, value, label) {
 // Rotations to bring each face towards the camera. Opposite faces add to seven.
 const angles = [null,[0,0],[-90,0],[0,-90],[0,90],[90,0],[0,180]]
 
-function cube(color, value, previous, stationary = false) {
+function cube(color, value, previous) {
   const [x,y] = angles[value]
   const [fromX,fromY] = angles[previous ?? value]
   const faces = angles.slice(1).map(([a,b],i) =>
     `<span class="${value === i+1 ? 'upper' : 'side'}" style="transform:rotateY(${-b}deg) rotateX(${-a}deg) translateZ(calc(var(--die)/2))">${die(color+'-die',i+1)}</span>`
   ).join('')
-  return `<div class="roller ${color}${stationary ? ' settled' : ''}" data-value="${value}"
+  return `<div class="roller ${color}" data-value="${value}"
     style="--x:${x}deg;--y:${y}deg;--from-x:${fromX}deg;--from-y:${fromY}deg">
     <div class="bounce"><div class="cube">${faces}</div></div>
   </div>`
@@ -31,13 +31,13 @@ export function diceRoll({red,white,blue,rerolls = []}, elapsed) {
   const attempt = elapsed < first ? 0 : 1 + Math.floor((elapsed-first)/repeat)
   if (attempt > rerolls.length) return
   const time = attempt ? (elapsed-first)%repeat : elapsed
-  const [r,w] = rerolls[attempt] ?? [red,white]
+  const [r,w,b = blue] = rerolls[attempt] ?? [red,white,blue]
   const prior = rerolls[attempt-1]
   const duration = attempt ? repeat : first
   const html = `<div class="rolling-dice${attempt ? ' reroll' : ''}" aria-hidden="true"
     style="--elapsed:${-time}ms;--flight:${duration-500}ms">
     ${cube('red',r,prior?.[0])}${cube('white',w,prior?.[1])}
-    ${blue ? cube('blue',blue,blue,!!attempt) : ''}
+    ${b ? cube('blue',b,prior?.[2]) : ''}
   </div>`
   return {html,remaining:duration-time,reroll:prior && prior[0]+prior[1]}
 }
