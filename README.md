@@ -1,4 +1,4 @@
-# Jade Room · 港式台牌
+# 港式台牌
 
 A private browser table for Hong Kong–style Taiwanese mahjong. Play solo against three bots or mix friends and bots at a four-seat table. English and Traditional Chinese. No accounts, matchmaking, ads or betting.
 
@@ -43,7 +43,7 @@ This [fixed-deal test](test/bots.test.js#L197-L221) gives the Hard bot in South 
 
 Run `node --test --test-name-pattern="follow a discard" test/bots.test.js` to replay these choices.
 
-To check [blue discard highlights](public/app.js#L256-L261), hover over any tile you hold that appears in a river. The order of play makes no difference. After 叮, [automatic discards](lib/game.js#L196-L200) follow the player's own draw. Each discard goes through the usual [claim checks](lib/game.js#L153-L172).
+To check [blue discard highlights](public/app.js#L257-L262), hover over any tile you hold that appears in a river. The order of play makes no difference. After 叮, [automatic discards](lib/game.js#L196-L200) follow the player's own draw. Each discard goes through the usual [claim checks](lib/game.js#L153-L172).
 
 ## 追牌 and the jackpot
 

@@ -388,6 +388,11 @@ dialog h2 {padding:0 24px}
 .scores :is(th,td):first-child {text-align:left}
 .scores tbody tr:last-child td {border:none}
 
+@container game (max-width:1200px) {
+  .at-table .brand:lang(en) {font-size:clamp(16px,2.25cqw,22px)}
+  .at-table nav:where(:lang(en)) {font-size:13px;gap:12px}
+  .at-table .bar:lang(en) span {display:none}
+}
 @container game (max-width:970px) or (max-height:580px) {
   .at-table header {padding:0 1.6cqw}
   .at-table .bar,.at-table nav {gap:14px;font-size:13px}

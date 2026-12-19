@@ -149,6 +149,7 @@ form .primary,.wide {width:100%;margin-top:22px}
   nav {gap:14px;font-size:14px}
   nav i,nav span,nav [data-action=language] svg {display:none}
   .brand {font-size:22px;gap:6px}
+  .brand:lang(en) {font-size:clamp(14px,9vw - 15px,22px);letter-spacing:-.05em}
   .brand img {width:32px}
   .circle {width:34px;height:34px}
   main {
