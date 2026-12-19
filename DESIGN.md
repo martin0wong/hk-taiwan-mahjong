@@ -27,7 +27,7 @@ Use [港式台牌](https://mahjonglogbook.com/guides/hk-taiwanese-mahjong-rules/
 - For [追牌](https://hktwmjtgt.com/fan/chase), track four identical discards in seat order. The house base is 5 for terminals and honors or 15 for suited ranks 2–8. Only a follower discarding the fresh draw doubles it. The server checks the exact hand index before sorting, including for automatic 叮 discards. A chow, pung or kong clears the run.
 - On four matches the opener deposits the accumulated amount into the jackpot. A different fourth discard costs the fourth seat 5. Record deposits against the current hand so reloads and corrections apply each once. Only 自摸 pays out the jackpot. Deposits and payouts leave pairwise 拉數 untouched.
 - The [fan table](SCORING.md) lists each scoring category and its default values. A deal snapshots the room’s values. The server scores all legal decompositions, prices the highest one and lets the host review counts before settlement. Corrections recompute [pairwise 拉數](lib/score.js) from the prior hand. Changing the group starts a fresh score.
-- Keep house-rule adjustments private. Only an explicit [scoring report](README.md#report-an-automatic-scoring-error) can publish an issue. Generate its contents on the server and reserve that winner in the room before contacting GitHub so concurrent requests cannot publish twice.
+- Keep house-rule adjustments private. Generate a [scoring draft](README.md#report-an-automatic-scoring-error) on the server and return it only to the requester. Players review and submit issues on GitHub under their own accounts.
 - Confirm the reserve, passed-claim restrictions, stacking and dealer streaks with the group.
 
 ## Bot decisions

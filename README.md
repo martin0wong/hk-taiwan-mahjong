@@ -142,13 +142,11 @@ For house rules, use **Review awards** beside the winner's points. Counted fan a
 
 ### Report an automatic scoring error
 
-Anyone seated can choose **Report incorrect** for a winner, correct the counts and select **Finish report**. The host can uncheck **Apply to this hand** to leave the table score alone. A report always compares against the original automatic result, even after a host edit. Regular score edits stay in the room.
+Anyone seated can choose **Report incorrect** for a winner, correct the counts and select **Prepare GitHub draft**. The host can uncheck **Apply to this hand** to leave the table score alone. The draft always compares against the original automatic result, even after a host edit. Regular score edits stay in the room.
 
-Reports are public on GitHub. The [report builder](lib/report.js) includes the selected winning hand, public calls, flowers, discard order, scoring settings and both fan lists. It excludes names, room codes, seat tokens, other hands, private exchanges and wall order.
+Choose **Review draft on GitHub** to open the prefilled issue. Sign in to your own GitHub account, check the details and submit there. The issue becomes public under your GitHub username when you submit. The game only prepares drafts and needs no GitHub credentials.
 
-To enable automatic submission, give a fine-grained token access to only this repository with [Issues write permission](https://docs.github.com/en/rest/issues/issues#create-an-issue). Save it as a server-side `GITHUB_ISSUES_TOKEN` in [Vercel environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables) for Production and redeploy. Keep the token out of browser code.
-
-Without a token, **Prepare GitHub draft** provides a link to finish on GitHub. Automatic submissions allow one attempt per winning seat per hand and up to ten attempts per hour across the shared store. If a submission cannot be confirmed, check existing issues before sending the fallback draft.
+The [report builder](lib/report.js) includes the selected winning hand, public calls, flowers, discard order, scoring settings and both fan lists. It excludes in-game names, room codes, seat tokens, other hands, private exchanges and wall order.
 
 ## Code guide
 

@@ -414,24 +414,18 @@ function scoreboard(showReceipt = false) {
 }
 
 function reportControls(seat) {
-  const issues = 'https://github.com/martin0wong/hk-taiwan-mahjong/issues'
-  const status = room.game.reported?.[seat]
-  const report = reports[seat]
-  const automatic = room.reporting === 'automatic' && !status
-  if (Number.isInteger(status)) return `<a href="${issues}/${status}" target="_blank" rel="noreferrer">${t('Reported','已提交')} · GitHub #${status} ↗</a>`
-  if (status === 'sending') return t('Sending report…','正在提交報告…')
-  const draft = report?.draft
+  const newIssue = 'https://github.com/martin0wong/hk-taiwan-mahjong/issues/new'
+  const draft = reports[seat]?.draft
   const action = button('report',draft ? t('Edit draft','修改草稿') : t('Report incorrect','報告計番錯誤'),
     'plain small',`data-index="${seat}"`)
   const notice = t('Only report scoring bugs. To skip a fan, the host can use Review awards.',
     '只報告自動計番錯誤。自訂家規或不計某番，請由房主核對牌型。')
-  const privacy = t('GitHub will publicly show this winning hand, table history and both fan lists.',
-    'GitHub 公開報告包括此食糊牌、出牌紀錄及更正前後的番種。')
+  const privacy = t('Submit the draft yourself on GitHub. Your GitHub username, the winning hand, table history and both fan lists will be public.',
+    '請用自己的 GitHub 帳戶提交草稿。提交後會公開你的 GitHub 用戶名、食糊牌、出牌紀錄及更正前後的番種。')
   return `<div class="report-note">
-    ${action}<small><span>${notice} </span>${privacy} ${automatic ? '' : t('Submit the draft on GitHub.','請在 GitHub 提交草稿。')}</small>
+    ${action}<small><span>${notice} </span>${privacy}</small>
     ${draft ? `<div role="status">
-      ${report.unconfirmed || status === 'manual' ? `<a href="${issues}" target="_blank" rel="noreferrer">${t('Submission unconfirmed. Check GitHub first.','未能確認提交，請先查看 GitHub。')}</a> ` : ''}
-      <a href="${issues}/new?${escape(new URLSearchParams(draft).toString())}" target="_blank" rel="noreferrer">${t('Open draft and submit on GitHub ↗','在 GitHub 開啟並提交草稿 ↗')}</a>
+      <a href="${newIssue}?${escape(new URLSearchParams(draft).toString())}" target="_blank" rel="noreferrer">${t('Review draft on GitHub ↗','在 GitHub 查看草稿 ↗')}</a>
     </div>` : ''}
   </div>`
 }
@@ -641,7 +635,6 @@ function errorText(error) {
     name: t('Enter a valid nickname.','請輸入有效的暱稱。'),
     duplicate: t('That nickname is taken.','此暱稱已被使用。'),
     unchanged: t('Change at least one automatic fan count.','請更正至少一項自動計番次數。'),
-    reported: t('This winning hand has already been reported.','此食糊牌已有人報告。'),
     stale: t('The table changed. Please try again.','牌局已更新，請再試。'),
   })[error] || t('Connection problem. Please try again.','連線出現問題，請再試。')
 }
@@ -685,7 +678,7 @@ async function request(action, extra = {}) {
     const response = await fetch('/api/room', {
       method: 'POST', headers: { 'Content-Type':'application/json' },
       body: JSON.stringify({ action, ...session, version:room?.version, move:g?.move, number:g?.number, ...extra }),
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(action === 'report' ? 20000 : 8000)]),
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
     })
     const data = await response.json()
     if (controller.signal.aborted) return
@@ -711,11 +704,9 @@ async function request(action, extra = {}) {
       history.replaceState(null,'','/?room=' + data.code)
       dialog.close()
     }
-    if (room?.version === data.version && !data.report &&
-        JSON.stringify(g?.reported) === JSON.stringify(data.game?.reported)) return
-    if (data.report) {
-      if (data.game?.number === g?.number && data.report.draft) reports[extra.winner] = {...data.report,awards:extra.awards}
-      if (data.report.number) notify(t('Report submitted','已提交報告')+' · GitHub #'+data.report.number)
+    if (room?.version === data.version && !data.report) return
+    if (data.report?.draft) {
+      reports[extra.winner] = {draft:data.report.draft,awards:extra.awards}
       delete data.report
     }
     // Allow an existing table on the previous server version to finish its game.

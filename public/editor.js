@@ -135,18 +135,17 @@ export function openEditor({dialog, modal, t, room, save}) {
 // the original calculation. Two different sets of awards can cost the same.
 export function handDraft(room,winner,report = false) {
   const canApply = room.host === room.seat && !room.score.closed
-  const publish = report && room.reporting === 'automatic' && !room.game.reported?.[winner]
   const counts = Object.fromEntries(room.score.byWinner[winner].lines.map(l => [l.key,l.count]))
   const baseline = report ? room.game.automaticAwards[winner] : {...counts}
   const price = awards => entries.reduce((sum,e) => sum + (room.handValues[e.key] ?? e.value) * (awards[e.key] ?? 0),0)
   return {
-    counts, baseline, canApply, publish, original:price(baseline),
+    counts, baseline, canApply, original:price(baseline),
     get total() { return price(counts) },
     get changed() { return entries.some(({key}) => (counts[key] ?? 0) !== (baseline[key] ?? 0)) },
     payload(apply) {
       if (report ? !this.changed : !canApply) return null
       const payload = {winner,awards:{...counts}}
-      return report ? {...payload,publish,apply:canApply && !!apply} : payload
+      return report ? {...payload,apply:canApply && !!apply} : payload
     },
   }
 }
@@ -154,8 +153,7 @@ export function handDraft(room,winner,report = false) {
 export function openHandEditor({container,room,t,winner,report = false,save,cancel}) {
   const draft = handDraft(room,winner,report)
   const {counts,baseline,canApply,original} = draft
-  const submitText = !report ? t('Apply counts','更新次數') : draft.publish
-    ? t('Finish report','提交報告') : t('Prepare GitHub draft','準備 GitHub 草稿')
+  const submitText = report ? t('Prepare GitHub draft','準備 GitHub 草稿') : t('Apply counts','更新次數')
   container.innerHTML = `<form class="hand-editor" data-seat="${winner}">
     <div class="fan-total"><span>${report ? t('Automatic','自動計番') : t('Fan subtotal','牌型小計')}</span>
       <output aria-live="polite"></output></div>
@@ -205,7 +203,7 @@ export function openHandEditor({container,room,t,winner,report = false,save,canc
     update(e.target)
     refresh()
   }
-  // The mobile keyboard's Done key should never publish an issue.
+  // Keep the mobile keyboard's Done key from applying a draft to the hand.
   if (report) form.onkeydown = e => {
     if (e.key === 'Enter' && !e.isComposing && e.target.matches('input')) e.preventDefault()
   }

@@ -31,7 +31,7 @@ test('counted awards appear first, then removed automatic awards, with no duplic
 
 function room() {
   return {
-    seat:0,host:0,reporting:'automatic',handValues:{flower:3,noHonor:3},
+    seat:0,host:0,handValues:{flower:3,noHonor:3},
     game:{automaticAwards:{2:{flower:1}}},
     score:{closed:false,byWinner:{2:{lines:[{key:'noHonor',count:1}]}}},
   }
@@ -42,7 +42,7 @@ test('a report starts from current counts and compares them to the original, eve
   const draft = handDraft(r,2,true)
   assert.equal(draft.total,3)
   assert.equal(draft.original,3)
-  assert.deepEqual(draft.payload(true),{winner:2,awards:{noHonor:1},apply:true,publish:true})
+  assert.deepEqual(draft.payload(true),{winner:2,awards:{noHonor:1},apply:true})
   assert.equal(draft.payload(false).apply,false)
   delete draft.counts.noHonor
   draft.counts.flower = 1
@@ -67,13 +67,6 @@ test('guests and hosts after settlement may report but cannot apply corrections'
     assert.equal(handDraft(r,2).payload(),null)
     assert.equal(handDraft(r,2,true).payload(true).apply,false)
   }
-})
-
-test('manual mode and unresolved issue submissions only prepare a draft', () => {
-  const r = room()
-  assert.equal(handDraft({...r,reporting:'manual'},2,true).payload(false).publish,false)
-  r.game.reported = {2:'manual'}
-  assert.equal(handDraft(r,2,true).payload(true).publish,false)
 })
 
 test('opening exchange offers only off, fixed one-die and variable three-dice choices', () => {
