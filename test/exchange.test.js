@@ -6,6 +6,7 @@ import { choices, deal, play, tableView } from '../lib/game.js'
 import { command } from '../lib/rooms.js'
 import { read, save } from '../lib/store.js'
 import { tableCues } from '../public/sounds.js'
+import { diceRoll } from '../public/exchange.js'
 
 const orderedWall = () => Array.from({length:144},(_,i) => i < 136 ? Math.floor(i/4) : i-102)
 const send = (g,seat,indices) => play(g,seat,{action:'exchange',number:g.number,move:g.move,indices})
@@ -28,7 +29,34 @@ test('red and white count from the sender and reroll 5 and 9 without changing bl
   for (let n=1;n<=6;n++) {
     const dice = roll('dice',n,1,4,6,3,6,6)
     assert.deepEqual([dice.blue,dice.count,dice.red,dice.white,dice.offset],[n,n,6,6,3])
+    assert.deepEqual(dice.rerolls,[[1,4],[6,3]])
   }
+})
+
+test('the opening animation shows actual throws in order and holds blue through rerolls', () => {
+  const g = deal(0,1,{exchangeMode:'dice',wall:orderedWall()})
+  g.exchange = roll('dice',2,1,4,6,3,4,4)
+  const faces = frame => [...frame.html.matchAll(/data-value="(\d)"/g)].map(m => Number(m[1]))
+  const info = tableView(g,0).exchange
+  const first = diceRoll(info,0)
+  assert.deepEqual(faces(first),[1,4,2])
+  assert.doesNotMatch(first.html,/settled/)
+  assert.ok(send(g,1,[0,1]))
+  const poll = tableView(g,0).exchange
+  const midway = diceRoll(poll,800)
+  assert.deepEqual(faces(midway),faces(first))
+  assert.equal(midway.remaining,first.remaining-800)
+  const next = diceRoll(poll,first.remaining)
+  assert.equal(next.reroll,5)
+  assert.match(next.html,/blue settled/)
+  assert.deepEqual(faces(next),[6,3,2])
+  const last = diceRoll(poll,first.remaining+next.remaining)
+  assert.equal(last.reroll,9)
+  assert.deepEqual(faces(last),[info.red,info.white,info.blue])
+  assert.equal(diceRoll(poll,first.remaining+next.remaining+last.remaining),undefined)
+  const fixed = diceRoll(roll('fixed',4,6),0)
+  assert.deepEqual(faces(fixed),[4,6])
+  assert.equal(diceRoll(roll('fixed',4,6),fixed.remaining),undefined)
 })
 
 test('all recipients and counts use simultaneous private selections before East draws', () => {

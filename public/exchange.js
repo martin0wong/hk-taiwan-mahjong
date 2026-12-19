@@ -2,9 +2,44 @@
 const pips = [[],[4],[2,6],[2,4,6],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]]
 
 function die(color, value, label) {
-  return `<svg class="die ${color}" viewBox="0 0 30 30" role="img" aria-label="${label} ${value}">
+  const title = label ? `role="img" aria-label="${label} ${value}"` : ''
+  return `<svg class="die ${color}" viewBox="0 0 30 30" ${title}>
     ${pips[value].map(n => `<circle cx="${7+n%3*8}" cy="${7+Math.floor(n/3)*8}" r="2.6"/>`).join('')}
   </svg>`
+}
+
+// Rotations to bring each face towards the camera. Opposite faces add to seven.
+const angles = [null,[0,0],[-90,0],[0,-90],[0,90],[90,0],[0,180]]
+
+function cube(color, value, previous, stationary = false) {
+  const [x,y] = angles[value]
+  const [fromX,fromY] = angles[previous ?? value]
+  const faces = angles.slice(1).map(([a,b],i) =>
+    `<span class="${value === i+1 ? 'upper' : 'side'}" style="transform:rotateY(${-b}deg) rotateX(${-a}deg) translateZ(calc(var(--die)/2))">${die(color+'-die',i+1)}</span>`
+  ).join('')
+  return `<div class="roller ${color}${stationary ? ' settled' : ''}" data-value="${value}"
+    style="--x:${x}deg;--y:${y}deg;--from-x:${fromX}deg;--from-y:${fromY}deg">
+    <div class="bounce"><div class="cube">${faces}</div></div>
+  </div>`
+}
+
+// Polls and language switches rebuild the table. Seek to the same point in
+// the server's sequence instead of starting another throw on every render.
+export function diceRoll({red,white,blue,rerolls = []}, elapsed) {
+  const first = 1620
+  const repeat = 1190
+  const attempt = elapsed < first ? 0 : 1 + Math.floor((elapsed-first)/repeat)
+  if (attempt > rerolls.length) return
+  const time = attempt ? (elapsed-first)%repeat : elapsed
+  const [r,w] = rerolls[attempt] ?? [red,white]
+  const prior = rerolls[attempt-1]
+  const duration = attempt ? repeat : first
+  const html = `<div class="rolling-dice${attempt ? ' reroll' : ''}" aria-hidden="true"
+    style="--elapsed:${-time}ms;--flight:${duration-500}ms">
+    ${cube('red',r,prior?.[0])}${cube('white',w,prior?.[1])}
+    ${blue ? cube('blue',blue,blue,!!attempt) : ''}
+  </div>`
+  return {html,remaining:duration-time,reroll:prior && prior[0]+prior[1]}
 }
 
 export function exchangePanel(info, seat, name, t, tiles) {

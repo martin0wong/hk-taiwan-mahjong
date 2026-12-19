@@ -266,6 +266,66 @@
 .red-die {background:linear-gradient(135deg,#df493a,#a11822);--edge:#630e17}
 .white-die {background:linear-gradient(135deg,#fff,#e8debf);--edge:#baa77f;fill:#203336}
 .blue-die {background:linear-gradient(135deg,#378dec,#1652a6);--edge:#0c3472}
+/* The dice travel across the felt while the cubes bounce above their shadows. */
+.rolling-dice {
+  --die:clamp(30px,min(13cqh,6cqw),84px);
+  position:absolute;left:50%;top:51%;transform:translate(-50%,-50%);
+  display:flex;gap:calc(var(--die)*.75);pointer-events:none;
+}
+.roller {
+  position:relative;width:var(--die);height:var(--die);
+  --dx:-165%;--dy:166%;--tilt:-11deg;--spin:540deg;--delay:0ms;
+  animation:glide var(--flight) cubic-bezier(.2,.56,.32,1) both;
+}
+.roller.white {--dx:50%;--dy:210%;--tilt:9deg;--spin:-640deg;--delay:65ms}
+.roller.blue {--dx:165%;--dy:142%;--tilt:-6deg;--spin:590deg;--delay:115ms}
+.rolling-dice.reroll .roller {--dx:0%;--dy:0%;--spin:360deg}
+.roller::before {
+  content:'';position:absolute;inset:43% -10% -17%;border-radius:40%;
+  background:#001b15;filter:blur(calc(var(--die)*.1));
+  animation:cast-shadow var(--flight) linear both;
+}
+.bounce {
+  width:100%;height:100%;perspective:calc(var(--die)*10);
+  animation:hop var(--flight) linear both;
+}
+.cube {
+  position:relative;width:100%;height:100%;transform-style:preserve-3d;
+  transform:rotateZ(var(--tilt)) rotateX(23deg) rotateY(-13deg) rotateX(var(--x)) rotateY(var(--y));
+  animation:tumble var(--flight) cubic-bezier(.22,.3,.3,1) both;
+}
+.cube span {position:absolute;inset:0;backface-visibility:hidden}
+.cube .side {filter:brightness(.77)}
+.cube .die {
+  display:block;border-radius:8%;
+  box-shadow:0 0 0 .7px var(--edge),inset 0 0 1px 1px #ffffff6b,inset 0 -4px 8px #0002;
+}
+.cube circle {stroke:#0003;stroke-width:.5}
+.roller,.roller::before,.bounce,.cube {animation-delay:calc(var(--elapsed) + var(--delay))}
+.roller.settled,.roller.settled::before,.settled .bounce,.settled .cube {animation:none}
+@keyframes glide {
+  from {transform:translate(var(--dx),var(--dy))}
+  to {transform:translate(0,0)}
+}
+@keyframes hop {
+  0%,48%,78%,94%,100% {transform:translateY(0);animation-timing-function:ease-out}
+  24% {transform:translateY(-155%);animation-timing-function:ease-in}
+  63% {transform:translateY(-50%);animation-timing-function:ease-in}
+  86% {transform:translateY(-12%);animation-timing-function:ease-in}
+}
+@keyframes cast-shadow {
+  0%,48%,78%,94%,100% {opacity:.85;transform:scale(1)}
+  24% {opacity:.25;transform:scale(.65)}
+  63% {opacity:.5;transform:scale(.82)}
+  86% {opacity:.72;transform:scale(.95)}
+}
+@keyframes tumble {
+  from {transform:rotateZ(var(--tilt)) rotateX(23deg) rotateY(-13deg) rotateX(calc(var(--from-x) + var(--spin))) rotateY(calc(var(--from-y) - 360deg))}
+  to {transform:rotateZ(var(--tilt)) rotateX(23deg) rotateY(-13deg) rotateX(var(--x)) rotateY(var(--y))}
+}
+@media (prefers-reduced-motion:reduce) {
+  .roller,.roller::before,.bounce,.cube {animation:none}
+}
 .exchange-row {justify-content:space-between;width:100%;gap:1em;font-size:.9em;min-width:0}
 .exchange-row div {gap:2px}
 .exchange-history summary {cursor:pointer;font-weight:700;padding:8px 0}

@@ -21,9 +21,9 @@ Local rooms live in memory by default. Restarting the server clears them. `npm r
 
 ## Opening exchange · 開局換牌
 
-Open **Scoring table · Advanced → Opening exchange** in the lobby or between hands. The default is **Off**. In **Fixed** mode everyone passes three tiles. In **Blue die** mode everyone passes the number on the blue die, from one to six.
+The host can set **Opening exchange** in the lobby or under **Scoring table · Advanced** between hands. The default is **Off**. In **Fixed** mode red and white roll and everyone passes three tiles. In **Blue die** mode all three dice roll and everyone passes the number on blue, from one to six.
 
-After the opening flower decisions, everyone sees the dice, recipient and sender before choosing. Count yourself as 1 and use the sum of red and white.
+After the opening flower decisions, the dice roll on the felt. When they settle, check the recipient and sender before choosing tiles. Refreshing the page or using reduced motion goes straight to the result. Count yourself as 1 and use the sum of red and white.
 
 | Red + white | Send to |
 | --- | --- |
@@ -60,7 +60,7 @@ This [fixed-deal test](test/bots.test.js#L197-L221) gives the Hard bot in South 
 
 Run `node --test --test-name-pattern="follow a discard" test/bots.test.js` to replay these choices.
 
-To check [blue discard highlights](public/app.js#L265-L270), hover over any tile you hold that appears in a river. The order of play makes no difference. After 叮, [automatic discards](lib/game.js#L202-L206) follow the player's own draw. Each discard goes through the usual [claim checks](lib/game.js#L159-L178).
+To check [blue discard highlights](public/app.js#L267-L272), hover over any tile you hold that appears in a river. The order of play makes no difference. After 叮, [automatic discards](lib/game.js#L202-L206) follow the player's own draw. Each discard goes through the usual [claim checks](lib/game.js#L159-L178).
 
 ## 追牌 and the jackpot
 

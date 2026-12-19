@@ -1,10 +1,10 @@
 import { fanByKey } from './fan.js'
-import { openEditor } from './editor.js'
+import { openEditor, exchangeSelector } from './editor.js'
 import { icon, tile, label } from './art.js'
 import { tableCues, unlockSound, playCues, muteSound } from './sounds.js'
 import { bindHandInput } from './hand-input.js'
 import { unseenTiles } from './unseen.js'
-import { exchangePanel } from './exchange.js'
+import { diceRoll, exchangePanel } from './exchange.js'
 
 const header = document.querySelector('header')
 const main = document.querySelector('main')
@@ -18,6 +18,7 @@ let sending = false
 let choosingDing = false
 const exchangeSlots = new Set()
 let showExchange = false
+let rollStartedAt, rolling, rollTimer
 let offline = false
 let pendingRead
 const t = (en, tc) => zh ? tc : en
@@ -162,6 +163,7 @@ function lobby() {
         ${i === room.host ? `<small>${t('Host','房主')}</small>` : host ? removeButton(i) : ''}`
         : `<span>${t('Open seat','空位')}</span>${botLevel(i)}`}
       </div>`).join('')}
+    ${exchangeSelector(t,room.settings?.exchangeMode,host)}
     ${settingsButton()}
     ${host ? button('start',t('Start game','開始遊戲'),'primary wide',count < 4 ? 'disabled' : '') :
       `<p>${t('Waiting for the host to start…','等待房主開始…')}</p>`}
@@ -193,7 +195,7 @@ function playerLabel(player,i) {
       <strong title="${name(i)}">${name(i)}</strong>
       <small><span title="${total} ${t('pts','分')}">${total > 0 ? '+' : ''}${total} ${t('pts','分')}</span>
         ${player.ding ? '<b class="ding-badge">叮</b>' : ''}
-        ${g.exchange?.ready[i] ? `<b class="ding-badge" aria-label="${t('Ready','已選好')}">✓</b>` : ''}
+        ${!rolling && g.exchange?.ready[i] ? `<b class="ding-badge" aria-label="${t('Ready','已選好')}">✓</b>` : ''}
         ${i === room.seat && g.dead ? '<b class="ding-badge">相公</b>' : ''}
       </small>
     </div>
@@ -308,7 +310,7 @@ function handCards(own) {
   return own.hand.map((v,i) => {
     if (g.exchange) {
       const selected = g.exchange.selected?.includes(i) ?? exchangeSlots.has(i)
-      const disabled = g.exchange.selected || v >= 34
+      const disabled = rolling || g.exchange.selected || v >= 34
       return button('pick',tile(v,zh),'card',
         `aria-pressed="${selected}" aria-label="${label(v,zh)}" data-index="${i}" ${disabled ? 'disabled' : ''}`)
     }
@@ -325,6 +327,9 @@ function handCards(own) {
 }
 
 function actionButtons() {
+  if (rolling) return `<span role="status">${rolling.reroll
+    ? rolling.reroll + t(' · Reroll red and white',' · 重擲紅白骰')
+    : t('Rolling for the exchange…','開局換牌 · 擲骰中…')}</span>`
   if (showExchange) return button('continue',t('Continue','繼續'),'gold')
   const exchange = room.game.exchange
   if (exchange) {
@@ -472,7 +477,7 @@ function table() {
         ${g.players.map(seatView).join('')}
       </div>
       ${g.players.map((player,i) => i === room.seat ? '' : playerLabel(player,i)).join('')}
-      ${exchange ? exchangePanel(exchange,room.seat,name,t,tiles) : ''}
+      ${rolling ? rolling.html : exchange ? exchangePanel(exchange,room.seat,name,t,tiles) : ''}
     </div>
     <div id="rack">${controls()}</div>
   </section>`
@@ -480,6 +485,13 @@ function table() {
 
 function render() {
   resetHandInput()
+  clearTimeout(rollTimer)
+  const exchange = room?.game?.exchange
+  rolling = rollStartedAt !== undefined && exchange && !exchange.selected &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+    diceRoll(exchange,performance.now()-rollStartedAt)
+  if (rolling) rollTimer = setTimeout(render,Math.ceil(rolling.remaining))
+  else rollStartedAt = undefined
   document.body.classList.toggle('playing', !!room?.game)
   const playing = !!room?.game && !room.game.result
   if (document.body.classList.contains('at-table') !== playing) {
@@ -576,6 +588,12 @@ async function request(action, extra = {}) {
     if (dialog.querySelector('.scores') && (!data.game || data.game.result)) dialog.close()
     if (!data.game?.dingOptions.length || data.game.number !== g?.number || data.game.move !== g?.move) choosingDing = false
     if (!data.game?.exchange || data.game.number !== g?.number || data.game.exchange.selected) exchangeSlots.clear()
+    if (data.game && data.game.number !== g?.number) {
+      clearTimeout(toastTimer)
+      toast.textContent = ''
+    }
+    // A first read restores an existing seat. Only animate a new exchange.
+    if (room && data.game?.exchange && (!g?.exchange || data.game.number !== g.number)) rollStartedAt = performance.now()
     if (!data.game?.exchanged || data.game.result) showExchange = false
     else if (g?.exchange || (data.game.number !== g?.number && data.game.exchanged.opening)) showExchange = true
     const potChanged = room?.score?.ledger.jackpot !== data.score?.ledger.jackpot
@@ -613,6 +631,12 @@ async function request(action, extra = {}) {
 }
 
 main.addEventListener('change', e => {
+  if (e.target.name === 'exchangeMode') {
+    const exchangeMode = e.target.value
+    e.target.value = room.settings.exchangeMode ?? 'off'
+    request('settings',{...room.settings,exchangeMode})
+    return
+  }
   if (!e.target.matches('.bot-level')) return
   const target = Number(e.target.dataset.index)
   const level = e.target.value
@@ -656,7 +680,7 @@ async function copy(link) {
 }
 
 const resetHandInput = bindHandInput(main, index => {
-  if (sending || dialog.open || !room?.game) return
+  if (sending || rolling || dialog.open || !room?.game) return
   const exchange = room.game.exchange
   if (exchange && !exchange.selected) {
     if (exchangeSlots.has(index)) exchangeSlots.delete(index)

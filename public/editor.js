@@ -1,5 +1,15 @@
 import { groups, entries } from './fan.js'
 
+export function exchangeSelector(t, mode = 'off', editable = false) {
+  const modes = {off:t('Off','不換牌'),fixed:t('Fixed · 3 tiles','固定換三張'),dice:t('Blue die · 1–6 tiles','藍骰決定 · 一至六張')}
+  return `<label class="advanced exchange-mode">${t('Opening exchange','開局換牌')}
+    <select name="exchangeMode" ${editable ? '' : 'disabled'}>
+      ${Object.entries(modes).map(([key,label]) =>
+        `<option value="${key}" ${key === mode ? 'selected' : ''}>${label}</option>`).join('')}
+    </select>
+  </label>`
+}
+
 // Reuse the table for value overrides and per-hand counts. Only the server
 // can price those counts, using the values locked at the time of the deal.
 export function openEditor({dialog, modal, t, room, review, winner, save}) {
@@ -30,7 +40,6 @@ export function openEditor({dialog, modal, t, room, review, winner, save}) {
     </details>`
   }).join('')
   const toggle = editable && !review
-  const modes = {off:t('Off','不換牌'),fixed:t('Fixed · 3 tiles','固定換三張'),dice:t('Blue die · 1–6 tiles','藍骰決定 · 一至六張')}
   modal(title,`<form id="editor">
     <p>${help}</p>
     ${toggle ? `<label class="advanced"><input type="checkbox" role="switch" name="custom" ${settings.custom ? 'checked' : ''}>
@@ -41,12 +50,7 @@ export function openEditor({dialog, modal, t, room, review, winner, save}) {
     <label class="advanced"><input type="checkbox" role="switch" name="missingWithHonors"
       ${settings.missingWithHonors ? 'checked' : ''} ${toggle ? '' : 'disabled'}>
       ${t('缺一門 · Allow winds and dragons','缺一門 · 容許字牌')}</label>
-    <label class="advanced exchange-mode">${t('Opening exchange','開局換牌')}
-      <select name="exchangeMode" ${toggle ? '' : 'disabled'}>
-        ${Object.entries(modes).map(([mode,label]) =>
-          `<option value="${mode}" ${mode === (settings.exchangeMode ?? 'off') ? 'selected' : ''}>${label}</option>`).join('')}
-      </select>
-    </label>`}
+    ${exchangeSelector(t,settings.exchangeMode,toggle)}`}
     <input type="search" placeholder="${t('Find a hand · 搜尋牌型','搜尋牌型')}" aria-label="${t('Search','搜尋')}">
     <div class="fan-list">${rows}<p hidden>${t('No matches','找不到牌型')}</p></div>
     <div class="error" role="alert"></div>
