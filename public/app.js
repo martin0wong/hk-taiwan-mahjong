@@ -118,7 +118,7 @@ function rules() {
     <p>${t('Flowers normally replace automatically. When one seat has all six or seven exposed flowers, you may be offered Hide. This keeps the flower private. You can only draw and discard for the rest of this hand and can still lose points.','一般自動補花。當六或七張已亮的花都在同一家，摸花時可選「藏花」。花留在暗手，今鋪相公，只能摸打，不能食糊，仍要付分。')}</p>
     <h3>${t('Declare ready · 叮','叮')}</h3>
     <p>${t('Press Ding to highlight eligible discards. Hover, focus or slide across them to see your waits privately. Each count starts at four and subtracts copies in your hand, discards and visible sets. Other players may hold unseen copies.','按「叮」後，可打出的牌會亮起。移動滑鼠、用鍵盤選牌或在手牌上滑動，即可私下預覽叫糊牌。每款由四張扣除自己手牌、牌河及可見面子中的張數，未見的牌可能在別人手上。')}</p>
-    <p>${t('Click or tap a highlighted tile once to discard and declare. Cancel or press Escape to return to normal play. After Ding, non-winning draws discard automatically. On a winning draw, choose Win or discard the draw to pass. Flower decisions still pause play. No more chows, pungs or kongs.','點一下亮起的牌即打出並叮。按「取消」或 Esc 可返回正常出牌。叮後不能轉章或上碰槓。摸到叫糊牌可選擇自摸或打出過水，其餘普通牌會自動打出。需要決定如何處理花牌時仍會暫停。')}</p>
+    <p>${t('Click or tap a highlighted tile once to discard and declare. Cancel or press Escape to return to normal play. After Ding, hover over or tap the gold ! on the right to check your waits and unseen counts. Non-winning draws discard automatically. On a winning draw, choose Win or discard the draw to pass. Flower decisions still pause play. No more chows, pungs or kongs.','點一下亮起的牌即打出並叮。按「取消」或 Esc 可返回正常出牌。叮後，將滑鼠移到右方金色「！」或輕觸一下，即可查看叫糊牌及未見張數。叮後不能轉章或上碰槓。摸到叫糊牌可選擇自摸或打出過水，其餘普通牌會自動打出。需要決定如何處理花牌時仍會暫停。')}</p>
     <p>${t('One shot lasts through your first draw after Ding. A chow, pung, kong or your next discard ends it. A Ding self-draw scores the combined award once.','一發有效至叮後首次摸牌，上碰槓或自己再打牌即失效。聽牌自摸只計合併番數。')}</p>
     <h3>${t('Chase · 追牌','追牌與彩池')}</h3>
     <p>${t('Four seats in order must discard the same tile. The opener sets the stake at 5 for ones, nines and honors, or 15 for ranks 2–8. Each follower who discards the fresh draw doubles it. A held copy keeps the current stake. A claim or kong breaks the run.','四家依次打出同一款牌。首家打么九或字牌起追 5 分，中張（二至八）起追 15 分。跟打剛摸到的牌，每次翻倍；打手上的牌則維持原數。上碰槓會中斷追牌。')}</p>
@@ -279,13 +279,63 @@ function previewTile(index) {
     preview.textContent = dingHint()
     return
   }
-  const left = unseenTiles(room.game.players,room.seat)
+  preview.innerHTML = waitFaces(waits)
+}
+
+function waitFaces(waits) {
+  const left = unseenTiles(room.game.players,room.seat,room.game.last)
   const total = waits.reduce((sum,v) => sum + left[v],0)
-  const faces = waits.map(v => `<span class="wait" role="img" aria-label="${label(v,zh)} × ${left[v]}">
+  const faces = waits.map(v => `<span class="wait${left[v] ? '' : ' exhausted'}" role="img" aria-label="${label(v,zh)} × ${left[v]}">
     ${tile(v,zh)}<b>×${left[v]}</b>
   </span>`).join('')
-  preview.innerHTML = `<span>${t('Waits','叫糊')}</span><span class="waits">${faces}</span>
+  return `<span>${t('Waits','叫糊')}</span><span class="waits">${faces}</span>
     <strong>${t(`${total} unseen`,`未見 ${total} 張`)}</strong>`
+}
+
+function waitIndicator(waits) {
+  if (!waits?.length) return ''
+  // The rack is replaced on each play. Restore the panel on the new
+  // controls before the browser paints the updated counts.
+  const previous = main.querySelector('[data-action=waits]')
+  const focused = previous === document.activeElement
+  const open = previous?.getAttribute('aria-expanded') === 'true'
+  const pinned = previous?.hasAttribute('data-pinned')
+  queueMicrotask(() => bindWaitIndicator(focused,open,pinned))
+  return `<div class="wait-indicator">
+    <button data-action="waits" aria-label="${t('Ding waits','叮後叫糊牌')}" aria-expanded="false" aria-controls="ding-waits" aria-describedby="ding-waits">!</button>
+    <div id="ding-waits" role="tooltip" hidden>${waitFaces(waits)}</div>
+  </div>`
+}
+
+function setWaitPanel(control, open) {
+  control.setAttribute('aria-expanded',String(open))
+  control.nextElementSibling.hidden = !open
+}
+
+function bindWaitIndicator(focused, open, pinned) {
+  const control = main.querySelector('[data-action=waits]')
+  if (!control) return
+  const group = control.parentElement
+  const show = visible => setWaitPanel(control,visible)
+  if (pinned) control.setAttribute('data-pinned','')
+  if (focused) control.focus({preventScroll:true})
+  if (open) show(true)
+  group.onpointerenter = e => {
+    if (e.pointerType === 'mouse') show(true)
+  }
+  group.onpointerleave = e => {
+    if (e.pointerType === 'mouse' && !control.hasAttribute('data-pinned') && !control.matches(':focus-visible')) show(false)
+  }
+  control.onfocus = () => { if (control.matches(':focus-visible')) show(true) }
+  control.onblur = () => { if (!control.hasAttribute('data-pinned')) show(false) }
+  control.onclick = () => show(control.toggleAttribute('data-pinned'))
+}
+
+function closeWaits() {
+  const control = main.querySelector('[data-action=waits][aria-expanded=true]')
+  if (!control) return
+  control.removeAttribute('data-pinned')
+  setWaitPanel(control,false)
 }
 
 function flowerPrompt() {
@@ -374,7 +424,10 @@ function controls() {
   return `<div class="status${mode}">
       ${playerLabel(own,room.seat)}
       <div class="actions">${actionButtons()}</div>
-      <div class="own-flowers">${tiles(own.flowers)}</div>
+      <div class="rack-side">
+        <div class="own-flowers">${tiles(own.flowers)}</div>
+        ${waitIndicator(room.game.dingWaits)}
+      </div>
     </div>
     <div class="rack-tiles">
       <div class="hand${mode}">${handCards(own)}</div>
@@ -711,8 +764,13 @@ const resetHandInput = bindHandInput(main, index => {
   request(choosingDing ? 'ding' : 'discard', {index})
 }, previewTile)
 
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('.wait-indicator')) closeWaits()
+})
+
 // A held key must not repeat a discard.
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeWaits()
   if (e.repeat && e.key === 'Enter' && e.target.matches('.card')) e.preventDefault()
   if (e.key === 'Escape' && choosingDing && !dialog.open) toggleDing()
 })

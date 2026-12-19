@@ -42,6 +42,7 @@ async function table(t,wall,prepare = () => {}) {
 test('any seated poll advances a forced Ding draw once, even when the tile is a duplicate', async t => {
   const {send,draw} = await table(t,[27,13])
   assert.equal(draw.game.autoDiscard,true)
+  assert.deepEqual(draw.game.dingWaits,[31])
   assert.deepEqual(tableCues(undefined,draw.game,0),[])
   assert.equal(draw.game.players[0].hand.at(-1),27)
   assert.equal(draw.pollAfter,800)
@@ -58,6 +59,7 @@ test('any seated poll advances a forced Ding draw once, even when the tile is a 
   assert.deepEqual(after.game.players[0].hand,[...sets,31])
   assert.equal(JSON.parse(await read(after.code)).game.players[0].oneShotUntil,undefined)
   assert.equal(after.game.autoDiscard,false)
+  assert.deepEqual(after.game.dingWaits,[31])
   assert.equal((await send(0,'discard',draw.game.move,16)).error,'stale')
 })
 
@@ -67,6 +69,7 @@ test('Ding leaves a winning draw and a winning flower replacement to the player'
       const {send,draw} = await table(t,wall)
       assert.equal(draw.game.autoDiscard,false)
       assert.deepEqual(draw.game.options,[{type:'win'}])
+      assert.deepEqual(draw.game.dingWaits,[31])
       assert.deepEqual(tableCues(undefined,draw.game,0),['turn'])
       t.mock.timers.tick(5000)
       assert.equal((await send(2)).version,draw.version)
@@ -104,6 +107,7 @@ test('Ding pauses for a dangerous flower and the manual discard after hiding it'
   const hide = draw.game.options.findIndex(o => o.type === 'hide')
   const hidden = await send(0,'choose',draw.game.move,hide)
   assert.equal(hidden.game.dead,true)
+  assert.deepEqual(hidden.game.dingWaits,[])
   assert.equal(hidden.game.autoDiscard,false)
   t.mock.timers.tick(5000)
   assert.equal((await send(0)).version,hidden.version)
