@@ -24,6 +24,7 @@ const wind = i => '東南西北'[(i - (room.game?.dealer ?? room.host) + 4) % 4]
 const position = i => ['bottom','right','top','left'][(i-room.seat+4)%4]
 const button = (action, text, style = '', attrs = '') =>
   `<button class="${style}" data-action="${action}" ${attrs}>${text}</button>`
+const gameName = () => t('HK Taiwan Mahjong','港式台牌')
 const createText = () => t('Create room','開設房間')
 const joinText = () => t('Join room','加入房間')
 const rulesText = () => t('How to play','玩法說明')
@@ -41,7 +42,7 @@ function nav() {
   const playing = room?.game && !room.game.result
   const pot = room?.score?.ledger.jackpot
   const toggle = sound ? t('Mute sound','靜音') : t('Enable sound','開啟聲音')
-  header.innerHTML = `<div class="brand" lang="zh-Hant"><img src="/mahjong.svg" alt="">港式台牌</div>
+  header.innerHTML = `<div class="brand"><img src="/mahjong.svg" alt="">${gameName()}</div>
     ${playing ? `<div class="bar">
       ${button('code',room.code + icon('copy'),'plain',`title="${t('Copy code','複製編號')}"`)}
       ${button('ledger',icon('ledger') + t('Points','分數') + '<span>· 拉數</span>' +
@@ -60,7 +61,7 @@ function home() {
   return `<section class="intro">
     <img class="emblem" src="/emblem.svg" alt="">
     <div class="kicker"><i></i>${t('港式台牌','HK TAIWAN MAHJONG')}<i></i></div>
-    <h1>${t('HK Taiwan Mahjong','港式台牌')}</h1>
+    <h1>${gameName()}</h1>
     <div class="facts">
       <span>${icon('people')}${t('4 players','四人')}</span>
       <span>${icon('tile')}${t('16 tiles','十六張')}</span>
