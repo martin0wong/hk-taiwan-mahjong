@@ -6,10 +6,13 @@ dialog:has(#editor) h2 {font-size:28px;margin:0 0 10px}
 #editor p {font-size:14px}
 #editor input {margin:0;font-size:16px}
 #editor .advanced {display:flex;align-items:center;gap:10px;margin:0;cursor:pointer}
-.advanced input {appearance:none;padding:3px;width:46px;border:0;border-radius:20px;background:#6b7975;cursor:pointer}
+.advanced input {flex:none;appearance:none;padding:3px;width:46px;border:0;border-radius:20px;background:#6b7975;cursor:pointer}
 .advanced input::after {content:'';display:block;width:20px;height:20px;border-radius:50%;background:white}
 .advanced input:checked {background:var(--jade)}
 .advanced input:checked::after {transform:translateX(20px)}
+.exchange-mode {justify-content:space-between;flex-wrap:wrap}
+.exchange-mode select {font:inherit;background:#fffdf7;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+#editor:has(.exchange-mode) .fan-list {max-height:clamp(125px,95dvh - 432px,400px)}
 .fan-list {overflow-y:auto;overscroll-behavior:contain;max-height:clamp(140px,95dvh - 340px,460px);padding-right:4px}
 .fan-list [hidden] {display:none}
 .fan-list summary,.awards summary {padding:10px 4px;font-weight:700;cursor:pointer}

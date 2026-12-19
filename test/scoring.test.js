@@ -53,6 +53,62 @@ test('exposed runs use the lower tier only for participating combinations', () =
   assert.equal(a.single,1)
 })
 
+const chow = start => ({type:'chow',tiles:[start,start+1,start+2]})
+
+test('缺一門 requires exactly two numbered suits and excludes honors unless enabled', () => {
+  // 456m 555p 白白白 | 123m 66m 北北北
+  const g = won([0,1,2,5,5,30,30,30],[chow(3),{type:'pung',tiles:[13,13,13]},{type:'pung',tiles:[33,33,33]}])
+  g.dealer = 1
+  g.players[0].ding = true
+  assert.equal(automatic(g).missing,undefined)
+  g.missingWithHonors = true
+  assert.equal(automatic(g).missing,1)
+  for (const [a,b] of [[0,9],[0,18],[9,18]]) {
+    const two = won([a,a+1,a+2,a+3,a+4,a+5,a+6,a+7,a+8,b,b+1,b+2,b+3,b+4,b+5,b+6,b+6])
+    assert.equal(automatic(two).missing,1)
+    two.players[0].hand.splice(-2,2,31,31)
+    assert.equal(automatic(two).missing,undefined)
+    two.missingWithHonors = true
+    assert.equal(automatic(two).missing,1)
+  }
+})
+
+test('聽牌自摸 pays only the combined award even when the host customizes its components', () => {
+  // 123m | 123m 77m 999m 34p 中中中 + 5p
+  const g = won([0,1,2,6,6,8,8,8,11,12,31,31,31,13],[chow(0)])
+  g.result.from = 0
+  const p = g.players[0]
+  p.ding = true
+  p.flowers = [41]
+  assert.deepEqual(automatic(g),{flower:1,dingSelf:1,hidden2:1,same2_0:1,dragon:1})
+  assert.equal(score(undefined,g).points.value,28)
+  g.overrides = {self:100,ding:200,dingSelf:7}
+  assert.equal(score(undefined,g).points.value,25)
+  p.ding = false
+  assert.equal(automatic(g).self,1)
+  p.ding = true
+  g.result.from = 1
+  assert.equal(automatic(g).ding,1)
+  assert.equal(automatic(g).dingSelf,undefined)
+})
+
+test('三色三步高 steps by one, while 一色三步高 can still step by two', () => {
+  // 234s 456m 567m | 234p 66p 78p + 6p
+  const g = won([10,11,12,14,14,15,16,14],[chow(19),chow(3),chow(4)])
+  g.players[0].flowers = [36,41]
+  g.players[0].ding = true
+  assert.equal(automatic(g).mixed3_0,undefined)
+  assert.equal(automatic(g).mixed3_1,undefined)
+  assert.equal(automatic(g).meet2_0,1)
+  g.players[0].melds[0] = chow(20)
+  g.players[0].melds[2] = chow(6)
+  assert.equal(automatic(g).mixed3_0,1)
+  const pure = won([27,27],[chow(0),chow(2),chow(4),chow(9),chow(18)])
+  assert.equal(automatic(pure).pure3_0,1)
+  const four = won([27,27],[chow(0),chow(11),chow(22),chow(6),chow(9)])
+  assert.equal(automatic(four).mixed4_0,1)
+})
+
 test('special hands work for the validator, Ding preview and scoring', () => {
   const cases = [
     ['apart_1',[0,3,6,10,13,16,20,23,26,27,28,29,30,31,32,33,33]],

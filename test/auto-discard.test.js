@@ -24,7 +24,7 @@ async function table(t,wall,prepare = () => {}) {
   const p = game.players
   p[0].hand = [...sets,31]
   p[0].ding = true
-  p[0].oneShot = true
+  p[0].oneShotUntil = 1
   p[1].hand = [6]
   p[2].hand = [7]
   p[3].hand = [33]
@@ -56,6 +56,7 @@ test('any seated poll advances a forced Ding draw once, even when the tile is a 
   }
   const after = await send(0)
   assert.deepEqual(after.game.players[0].hand,[...sets,31])
+  assert.equal(JSON.parse(await read(after.code)).game.players[0].oneShotUntil,undefined)
   assert.equal(after.game.autoDiscard,false)
   assert.equal((await send(0,'discard',draw.game.move,16)).error,'stale')
 })
@@ -71,6 +72,7 @@ test('Ding leaves a winning draw and a winning flower replacement to the player'
       assert.equal((await send(2)).version,draw.version)
       const won = await send(0,'choose',draw.game.move)
       assert.deepEqual(won.game.result,{type:'win',winner:0,from:0})
+      assert.ok(won.score.points.lines.some(line=>line.key==='first'))
     })
   }
 })
