@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { rollExchange } from '../lib/exchange.js'
+import { exchangeModes, normalizeExchangeMode, rollExchange } from '../lib/exchange.js'
 import { botMove } from '../lib/bots.js'
 import { choices, deal, play, tableView } from '../lib/game.js'
 import { command } from '../lib/rooms.js'
@@ -15,19 +15,23 @@ const allTiles = g => [...g.wall,...g.players.flatMap(p=>[...p.hand,...p.flowers
   ...(g.exchange?.stacks?.flat() ?? [])].sort((a,b)=>a-b)
 const faces = frame => [...frame.html.matchAll(/data-value="(\d)"/g)].map(m => Number(m[1]))
 function roll(mode, ...values) {
-  return rollExchange(mode,()=>{
+  const result = rollExchange(mode,()=>{
     assert.ok(values.length)
     return values.shift()
   })
+  assert.equal(values.length,0)
+  return result
 }
 
 test('red and white count from the sender and totals of 5 or 9 reroll every die', () => {
   const directions = {2:1,3:2,4:3,6:1,7:2,8:3,10:1,11:2,12:3}
   for (let red=1;red<=6;red++) for (let white=1;white<=6;white++) {
-    const {offset,count,blue} = roll('fixed',red,white,1,1)
+    const {offset,count,blue} = directions[red+white]
+      ? roll('dice',3,red,white)
+      : roll('dice',1,red,white,3,1,1)
     assert.equal(offset,directions[red+white] ?? 1)
     assert.equal(count,3)
-    assert.equal(blue,null)
+    assert.equal(blue,3)
   }
   for (let n=1;n<=6;n++) {
     const dice = roll('dice',2,1,4,5,6,3,n,6,6)
@@ -59,22 +63,39 @@ test('the animation shows all three dice on each throw and only the final blue c
   assert.equal(diceRoll(poll,first.remaining+next.remaining+last.remaining),undefined)
 })
 
-test('fixed mode rerolls both direction dice and always exchanges three tiles', () => {
-  const fixed = roll('fixed',1,4,6,3,4,6)
-  assert.deepEqual(fixed.rerolls,[[1,4],[6,3]])
-  assert.equal(fixed.count,3)
-  let elapsed = 0
-  for (const pair of [[1,4],[6,3],[4,6]]) {
-    const frame = diceRoll(fixed,elapsed)
-    assert.deepEqual(faces(frame),pair)
-    elapsed += frame.remaining
+test('fixed mode rolls one die, and legacy single settings use the same rules', () => {
+  assert.deepEqual(exchangeModes,['off','fixed','dice'])
+  assert.equal(normalizeExchangeMode('single'),'fixed')
+  for (let face=1;face<=6;face++) {
+    const fixed = roll('fixed',face)
+    assert.deepEqual(roll('single',face),fixed)
+    assert.equal(fixed.white,null)
+    assert.equal(fixed.blue,null)
+    assert.equal(fixed.count,3)
+    const frame = diceRoll(fixed,0)
+    assert.deepEqual(faces(frame),[face])
+    assert.equal(diceRoll(fixed,frame.remaining),undefined)
   }
-  assert.equal(diceRoll(fixed,elapsed),undefined)
 })
 
-function submitSingle(face, dealer) {
-  const g = deal(dealer,7,{wall:orderedWall(),exchangeMode:'single'})
-  g.exchange = roll('single',face)
+test('a saved two-die exchange finishes using the roll already on the table', () => {
+  const game = deal(0,7,{wall:orderedWall(),exchangeMode:'fixed'})
+  game.exchange = {red:1,white:2,blue:null,rerolls:[],offset:2,count:3,picks:[null,null,null,null]}
+  const picks = [1,4,9]
+  assert.ok(send(game,0,picks))
+  const restored = JSON.parse(JSON.stringify(game))
+  assert.deepEqual(tableView(restored,0).exchange.selected,picks)
+  for (const seat of [1,2,3]) assert.ok(send(restored,seat,picks))
+  const receipt = tableView(restored,0).exchanged
+  assert.deepEqual([receipt.red,receipt.white,receipt.offset],[1,2,2])
+  assert.equal(receipt.received.length,3)
+  assert.equal(restored.players[0].hand.length,17)
+  assert.deepEqual(allTiles(restored),orderedWall())
+})
+
+function submitFixed(face, dealer) {
+  const g = deal(dealer,7,{wall:orderedWall(),exchangeMode:'fixed'})
+  g.exchange = roll('fixed',face)
   const opening = tableView(g,dealer)
   assert.deepEqual(faces(diceRoll(opening.exchange,0)),[face])
   assert.equal(opening.exchange.count,3)
@@ -88,7 +109,7 @@ function submitSingle(face, dealer) {
 
 test('single die receives three from 上家 on 2/4 and from 下家 on 3/5, with no rerolls', () => {
   for (const face of [2,3,4,5]) {
-    const g = submitSingle(face,2)
+    const g = submitFixed(face,2)
     assert.equal(g.exchange,undefined)
     assert.equal(g.turn,2)
     assert.equal(g.drawn,true)
@@ -107,7 +128,7 @@ test('single die receives three from 上家 on 2/4 and from 下家 on 3/5, with 
 
 test('single die 1/6 starts with the dealer, takes one tile per opponent and keeps all faces private', () => {
   for (const face of [1,6]) for (const dealer of [0,1,2,3]) {
-    const g = submitSingle(face,dealer)
+    const g = submitFixed(face,dealer)
     const stacks = Array.from({length:4},(_,i)=>[3*i,3*i+1,3*i+2])
     const received = []
     assert.deepEqual(g.players.map(p=>p.hand.length),[13,13,13,13])
@@ -154,7 +175,7 @@ test('single die 1/6 starts with the dealer, takes one tile per opponent and kee
 })
 
 test('invalid, stale and out-of-turn stack picks cannot partially take tiles', () => {
-  const g=submitSingle(6,1)
+  const g=submitFixed(6,1)
   assert.ok(collect(g,1,[1,1,1]))
   const before = structuredClone(g)
   for (const invalid of [null,{},[0,0],[0,0,0,0],[0,,0],[0,-1,0],[0,0,2],[0,'1',1],[0,0,.5]]) {
@@ -249,6 +270,7 @@ test('exchange waits for opening flower choices, preserves hidden flowers and sk
   assert.equal(g.turn,1)
   assert.ok(play(g,1,{action:'choose',index:choices(g,1).findIndex(o=>o.type==='hide'),number:8,move:g.move}))
   assert.ok(g.exchange)
+  g.exchange = roll('fixed',2)
   assert.equal(g.players[1].hand.at(-1),40)
   for(const [i,level] of ['easy','medium','hard','medium'].entries()){
     const view = tableView(g,i)
@@ -293,6 +315,11 @@ test('host settings, concurrent confirmations, reconnect, duplicate submission a
   assert.equal((await send(2,'read')).settings.exchangeMode,'fixed')
   const initial=await send(0,'start',{version:5})
   assert.equal(initial.game.missingWithHonors,true)
+  assert.equal(initial.game.exchange.white,null)
+  const beforePicks = await read(code)
+  const fixedDirectionRoom = JSON.parse(beforePicks)
+  fixedDirectionRoom.game.exchange = roll('fixed',2)
+  assert.ok(await save(code,beforePicks,fixedDirectionRoom))
   assert.ok((await send(0,'settings',{...settings,version:6})).error)
   const move={number:initial.game.number,move:0,indices:[1,4,9]}
   await Promise.all([0,2,3].map(i=>send(i,'exchange',move)))
@@ -320,16 +347,31 @@ test('host settings, concurrent confirmations, reconnect, duplicate submission a
   assert.equal(next.game.players[0].count,17)
 })
 
-test('single die resumes the current picking turn and bots pick one seat at a time',async t=>{
+test('the next deal uses the fixed one-die rules for saved single settings',async()=>{
+  const {send,code} = await roomWithSeats()
+  const raw = await read(code)
+  const room = JSON.parse(raw)
+  room.settings = {custom:true,values:{flower:2},exchangeMode:'single'}
+  assert.ok(await save(code,raw,room))
+  const lobby = await send(3,'read')
+  assert.deepEqual(lobby.settings,{...room.settings,exchangeMode:'fixed'})
+  const start = await send(0,'start',{version:lobby.version})
+  assert.equal(start.settings.exchangeMode,'fixed')
+  assert.equal(start.game.exchange.count,3)
+  assert.deepEqual(faces(diceRoll(start.game.exchange,0)),[start.game.exchange.red])
+  assert.deepEqual(start.handValues,{flower:2})
+})
+
+test('fixed mode resumes the current picking turn and bots pick one seat at a time',async t=>{
   t.mock.timers.enable({apis:['Date'],now:10000})
   const {send,code} = await roomWithSeats(true)
   const settings=await send(0,'settings',{version:4,custom:false,values:{},exchangeMode:'single'})
-  assert.equal(settings.settings.exchangeMode,'single')
+  assert.equal(settings.settings.exchangeMode,'fixed')
   const start=await send(0,'start',{version:5})
   assert.equal(start.game.exchange.white,null)
   const raw=await read(code)
   const room=JSON.parse(raw)
-  room.game.exchange=roll('single',1)
+  room.game.exchange=roll('fixed',1)
   assert.ok(await save(code,raw,room))
   const number=start.game.number
   await send(0,'exchange',{number,move:0,indices:[0,1,2]})

@@ -14,18 +14,54 @@ dialog:has(#editor) h2 {font-size:28px;margin:0 0 10px}
 .lobby .exchange-mode {display:flex;align-items:center;gap:6px;margin:12px 0 0;font-size:15px}
 .exchange-mode select {font:inherit;background:#fffdf7;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
 #editor:has(.exchange-mode) .fan-list {max-height:clamp(125px,95dvh - 432px,400px)}
-.fan-list {overflow-y:auto;overscroll-behavior:contain;max-height:clamp(140px,95dvh - 340px,460px);padding-right:4px}
+.fan-list {overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scroll-padding-block:6px;border-block:1px solid var(--line)}
 .fan-list [hidden] {display:none}
-.fan-list summary,.awards summary {padding:10px 4px;font-weight:700;cursor:pointer}
-.fan-list summary {position:sticky;top:0;background:#f3ebd9;z-index:1;border-bottom:1px solid var(--line);padding-left:10px}
-.fan-row:not([hidden]) {margin:0;display:grid;grid-template-columns:1fr auto 82px;align-items:center;gap:10px;padding:7px 6px;border-bottom:1px solid var(--line)}
-.fan-row.changed {background:#e4efdf}
-.fan-row small {display:block;color:var(--muted);font-weight:400}
+.fan-list p {text-align:center;padding:10px}
+.fan-row:not([hidden]) {display:grid;grid-template-columns:1fr auto 78px;align-items:center;gap:10px;padding:6px;border-bottom:1px solid var(--line)}
+.fan-row label {margin:0;font-size:14px;line-height:1.3}
+.fan-row.changed,.fan-row.counted {background:#e4efdf}
+.fan-row small {display:block;color:var(--muted);font-size:12px;font-weight:400}
 .fan-row input {text-align:center;padding:6px 2px}
 .fan-row input:disabled {background:transparent;border-color:transparent;opacity:1}
 #editor footer {display:flex;justify-content:space-between;gap:10px}
 #editor footer button {margin:0;font-size:15px;min-height:42px}
 #editor footer .plain {flex:none}
+.hand-editor {container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 10px;margin:8px auto;text-align:left;font-size:14px;color:var(--ink)}
+.hand-editor input {font-size:16px;margin:0;min-width:0}
+.hand-editor input[type=search] {grid-area:1/1;padding:6px 10px}
+.hand-editor .fan-total {display:flex;gap:6px;align-items:center;justify-content:flex-end;font-size:13px;color:var(--muted)}
+.hand-editor output {font-weight:700;color:var(--jade);font-size:15px}
+.hand-editor .fan-list,.hand-editor .error,.hand-editor footer {grid-column:1/-1}
+.hand-editor .fan-list {height:clamp(110px,40dvh,335px)}
+.hand-editor .fan-row:not([hidden]) {grid-template-columns:1fr auto auto;padding:5px;gap:8px}
+.hand-editor .fan-row.changed {background:#fff0ce;box-shadow:inset 3px 0 #c98028}
+.fan-price {text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fan-price b {display:none;color:#8a4316}
+.changed .fan-price b {display:block}
+.fan-counter {display:flex;align-items:center}
+.fan-counter input {appearance:textfield;width:35px;padding:4px 0;border-color:var(--line);border-radius:5px}
+.fan-counter input::-webkit-inner-spin-button,.fan-counter input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
+.fan-counter button {width:36px;height:36px;font-size:21px;color:var(--jade);border-radius:6px;touch-action:manipulation}
+.fan-counter button:disabled {opacity:.33}
+.fan-counter button:enabled:hover {background:#0b55461a}
+.hand-editor .error:empty {display:none}
+.hand-editor footer {display:flex;align-items:center;justify-content:flex-end;gap:4px 10px;flex-wrap:wrap}
+.hand-editor footer button {margin:0;width:auto;font-size:14px;min-height:36px;padding:0 10px}
+.hand-editor footer button[name=automatic],.hand-editor footer label {margin:0 auto 0 0;padding:0}
+.hand-editor footer label {display:flex;align-items:center;gap:6px;min-height:34px;cursor:pointer}
+.hand-editor footer input {width:18px;height:18px;accent-color:var(--jade)}
+@container (max-width:420px) {
+  .hand-editor .fan-row:not([hidden]) {gap:4px;padding:4px}
+  .hand-editor .fan-total {display:grid;gap:0;line-height:1.2;text-align:right}
+  .hand-editor .fan-row label,.hand-editor footer label,.hand-editor footer button {font-size:13px}
+  .hand-editor footer {column-gap:6px}
+  .hand-editor footer button {padding:0 6px}
+}
+@media (max-height:510px) {
+  .hand-editor {row-gap:5px}
+  .hand-editor .fan-list {height:clamp(102px,32dvh,150px)}
+}
+.awards summary {padding:10px 4px;font-weight:700;cursor:pointer}
 .awards {margin:6px auto 12px;max-width:510px;text-align:left;font-size:14px}
 .awards div {display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:4px}
 .awards div b {white-space:nowrap}

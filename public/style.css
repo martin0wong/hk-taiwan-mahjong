@@ -108,7 +108,7 @@ input[name=code] {text-transform:uppercase;letter-spacing:.2em}
 .error {color:var(--red)}
 .error:not(:empty) {margin-top:12px}
 form .primary,.wide {width:100%;margin-top:22px}
-#toast {position:fixed;bottom:24px;left:50%;transform:translateX(-50%);color:white;background:#163b31;border-radius:12px;box-shadow:0 4px 18px #091b1a38;padding:12px 22px;text-align:center;z-index:2}
+#toast {position:fixed;bottom:24px;left:50%;transform:translateX(-50%);color:white;background:#163b31;border-radius:12px;box-shadow:0 4px 18px #091b1a38;padding:12px 22px;text-align:center;z-index:2;pointer-events:none}
 #toast:empty {display:none}
 .lobby {width:min(468px,95vw)}
 .lobby h2 {margin-bottom:12px}

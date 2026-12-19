@@ -25,7 +25,7 @@ The host can set **Opening exchange** in the lobby or under **Scoring table · A
 
 Select regular tiles from your 16, including mixed suits, winds and dragons. Flowers stay with you. Tap a selected tile to deselect it. **Confirm** locks your choices, even if you refresh. East draws tile 17 after the exchange finishes. Reopen your private exchange record under **Points · 拉數**.
 
-### Single die · 單骰換三張
+### 1 die · 3 tiles · 單骰固定換三張
 
 Everyone puts out three tiles face down. One red die determines how you receive three back.
 
@@ -37,16 +37,16 @@ Everyone puts out three tiles face down. One red die determines how you receive 
 
 On 1 or 6, the dealer picks first, then each seat in turn order. Choose one back in each named stack. Tap another back in the same stack to change your pick. A sole remaining tile is preselected. Press **Take tiles** to confirm all three. The next player picks from the remaining tiles. The other rolls exchange all four sets simultaneously.
 
-### Two or three dice
+### 3 dice · 1–6 tiles · 三骰換一至六張
 
-In **Fixed** mode red and white roll and everyone passes three tiles. In **Blue die** mode all three dice roll and everyone passes the number on blue, from one to six. Count yourself as 1 and use the sum of red and white.
+Everyone passes the number of tiles on the blue die. Count yourself as 1 and use the sum of red and white to find the recipient.
 
 | Red + white | Send to |
 | --- | --- |
 | 2, 6, 10 | 下家 · Right |
 | 3, 7, 11 | 對家 · Across |
 | 4, 8, 12 | 上家 · Left |
-| 5, 9 | Reroll all dice. In blue die mode the final blue roll sets the tile count. |
+| 5, 9 | Reroll all three dice. The final blue roll sets the tile count. |
 
 See the [exchange rules](lib/exchange.js) and [tests for dice, privacy and turn order](test/exchange.test.js).
 
@@ -74,7 +74,7 @@ This [fixed-deal test](test/bots.test.js#L197-L221) gives the Hard bot in South 
 
 Run `node --test --test-name-pattern="follow a discard" test/bots.test.js` to replay these choices.
 
-To check [blue discard highlights](public/app.js#L269-L274), hover over any tile you hold that appears in a river. The order of play makes no difference. After 叮, [automatic discards](lib/game.js#L202-L206) follow the player's own draw. Each discard goes through the usual [claim checks](lib/game.js#L159-L178).
+To check [blue discard highlights](public/app.js#L270-L275), hover over any tile you hold that appears in a river. The order of play makes no difference. After 叮, [automatic discards](lib/game.js#L202-L206) follow the player's own draw. Each discard goes through the usual [claim checks](lib/game.js#L159-L178).
 
 ## 追牌 and the jackpot
 
@@ -95,7 +95,7 @@ See [chase tracking](lib/chase.js), [jackpot settlement](lib/score.js) and [the 
 
 ## At the table
 
-On a phone, turn the device sideways for play. If rotation is locked, hold the top of your phone to the left. The lobby and results follow the device orientation.
+On a phone, turn the device sideways for play and hand review. If rotation is locked, hold the top of your phone to the left. The lobby follows the device orientation.
 
 Your hand runs along the near edge. A gap marks a fresh draw. Discards face the player who played them and form rows of six around the center. The lit wind marks the current turn and the number shows tiles left in the wall. Each seat shows its total if all pulls settled now. Screen readers can announce each concealed count.
 
@@ -128,11 +128,29 @@ After Ding, the table automatically discards non-winning draws, including ordina
 
 The [default fan table](SCORING.md) lists 109 scoring entries in Chinese and English, with 160 individually editable values. In the lobby or between hands, the host can open **Scoring table · Advanced**, turn on **Custom values**, search by Chinese or English name and save changes. Zero is allowed. Switching off custom scoring keeps the edits available. **Reset defaults** followed by **Save** removes them. Settings apply to the whole room starting with the next deal.
 
-Each payer owes 5 base points plus the fan breakdown. A shared discard or robbed kong can earn each winner 10 fan for 一炮雙響 or 20 for 一炮三響. Open each winner’s **Score breakdown** to review awards or add extra fan. Pulls are calculated separately for each winner against the same previous ledger.
+Each payer owes 5 base points plus the fan breakdown. A shared discard or robbed kong can earn each winner 10 fan for 一炮雙響 or 20 for 一炮三響. Pulls are calculated separately for each winner against the same previous ledger.
 
 Flowers normally replace automatically. When a seven-to-one split is possible, the drawer gets a private choice. **Hide · 相公** keeps the flower concealed and prevents winning or claiming for the rest of the hand. A flower steal requires a replacement from the tail to reach 17 tiles. No replacement means a draw. The host can disable **一搶七** in the scoring table independently of custom values.
 
 Use **Points · 拉數** to view each pending balance and the totals if everyone settled now. Redealing keeps the four players’ points. Leaving or removing a player resets all points for the group.
+
+## Review a hand
+
+**Summary** opens over the finished table. Use **View table** to inspect the rivers and **Show summary** to return. **Discards** shows the play order, including 叮 declarations and tiles taken for 上、碰、槓 or a win. Switching views keeps your draft. Hands that started before discard tracking was available omit the **Discards** tab.
+
+For house rules, use **Review awards** beside the winner's points. Counted fan appear first. Search the flat **Category · Fan** list in either language, then use the count buttons or enter a number. Only the host can apply changes before settlement. **Use automatic** restores the original counts. **Other fan** is a separate adjustment.
+
+### Report an automatic scoring error
+
+Anyone seated can choose **Report incorrect** for a winner, correct the counts and select **Finish report**. The host can uncheck **Apply to this hand** to leave the table score alone. A report always compares against the original automatic result, even after a host edit. Regular score edits stay in the room.
+
+Reports are public on GitHub. The [report builder](lib/report.js) includes the selected winning hand, public calls, flowers, discard order, scoring settings and both fan lists. It excludes names, room codes, seat tokens, other hands, private exchanges and wall order.
+
+To enable automatic submission, give a fine-grained token access to only this repository with [Issues write permission](https://docs.github.com/en/rest/issues/issues#create-an-issue). Save it as a server-side `GITHUB_ISSUES_TOKEN` in [Vercel environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables) for Production and redeploy. Keep the token out of browser code.
+
+Without a token, **Prepare GitHub draft** provides a link to finish on GitHub. Automatic submissions allow one attempt per winning seat per hand and up to ten attempts per hour across the shared store. If a submission cannot be confirmed, check existing issues before sending the fallback draft.
+
+## Code guide
 
 - `lib/game.js` handles deals, legal moves, claims and filtered table views.
 - `lib/rooms.js` handles membership, host controls and rematches.
