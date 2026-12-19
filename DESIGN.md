@@ -56,6 +56,8 @@ Before wider release, add request throttling, abuse controls, disconnected-seat 
 
 Use a separate Vercel project for this repo. Add `game.martin0wong.com` in project settings and use the [suggested CNAME](https://vercel.com/docs/domains/set-up-custom-domain) at the DNS provider. Keep the root site independent.
 
+For each deployed environment, configure one complete pair of Redis variables supported by [the room store](lib/store.js). Use `UPSTASH_REDIS_REST_URL` with `UPSTASH_REDIS_REST_TOKEN`, or `KV_REST_API_URL` with `KV_REST_API_TOKEN`. The token must allow writes. Test the deployment by creating a room, joining from a second browser and refreshing both seats.
+
 An ordinary subdomain shares the [parent domain's AdSense approval](https://support.google.com/adsense/thread/207159904/site-management-is-changing-in-adsense?hl=en). [Review covers the site](https://support.google.com/adsense/answer/7584263?hl=en). Check the actual rejection reason before resubmitting. Publish original public rules, sample hands, worked scoring examples and an interactive practice hand that one visitor can use without three friends. Link these from the main site. Approval is uncertain.
 
 Keep gameplay ad-free initially. [Google recommends](https://support.google.com/adsense/answer/2768340?hl=en) removing content ads from gameplay pages or leaving at least 150 px between ads and the game. A 1,024 px table plus two 160 px rails, two 150 px gaps and two 24 px margins needs 1,692 px of viewport width. Prefer rails on wide public guide pages only. Omit them on smaller screens and avoid overlays or layout shifts. An ad-supported deployment requires a [commercial Vercel plan](https://vercel.com/docs/limits/fair-use-guidelines).
