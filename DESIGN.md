@@ -18,7 +18,8 @@ This is a good fit for the web. A move changes a few kilobytes of state, and nob
 Use [港式台牌](https://mahjonglogbook.com/guides/hk-taiwanese-mahjong-rules/) as a reference. Tables vary. These are choices for a casual playtest.
 
 - 144 tiles, including eight flowers and seasons. Four copies of each of 34 regular faces. Auto-replace flowers from the back. Deal 16 each and draw for East. Host starts East, then South, West and North in join order.
-- If the host enables the [opening exchange](README.md#opening-exchange--開局換牌), pause before East draws tile 17. Show the same roll to everyone. Accept one private selection per seat against the same move number. Publish readiness only. The fourth confirmation exchanges all four sets in one update. An opening flower win skips the exchange.
+- If the host enables the [opening exchange](README.md#opening-exchange--開局換牌), pause before East draws tile 17. Show the same roll to everyone. Accept one private selection per seat against the same move number. Publish readiness only. The fourth confirmation transfers all four sets or opens the stack picks. An opening flower win skips the exchange.
+- On a single die showing 1 or 6, the server removes three tiles from each hand. Start with East and give each player one turn to take a tile from each of the other three stacks. Send only the owners and remaining counts to clients. Validate all three positions together, then update the hand and advance the move number. East draws after the fourth turn.
 - Five sets and a pair. Allow sequences within one suit, triplets and kongs. On a discard, win beats pung or kong, which beats chow. Only the next player may chow. Wait for every possible win, including on an added kong. Score each winner independently using the shared tile. Resolve lower claims in seat order.
 - No minimum points. Use the entire wall for the prototype. Retain East on a draw or if East is among the winners. Otherwise rotate. No turn timer for friends.
 - Pause automatic flower replacement for a potential seven-to-one split. The drawer can keep a dangerous flower hidden and forfeit winning this hand. A successful steal requires a replacement from the tail to reach 17 tiles. If none remains, the hand is a draw. The host can disable 一搶七 independently.
@@ -32,7 +33,7 @@ Use [港式台牌](https://mahjonglogbook.com/guides/hk-taiwanese-mahjong-rules/
 
 The server gives a bot the same seat-specific view a human gets. It can see its own hand, public discards, exposed melds, flowers, declarations, remaining tile count, fan prices and open pulls. It cannot see the wall order or another player's concealed tiles. The game engine validates every bot action.
 
-During the opening exchange, every level passes isolated tiles first. After each pick the bot checks the remaining pairs and nearby ranks in the same suit before choosing another tile.
+During the opening exchange, every level passes isolated tiles first. After each pick the bot checks the remaining pairs and nearby ranks in the same suit before choosing another tile. When picking from face-down stacks, bots choose a random position in each stack using only public counts.
 
 All levels accept wins, including shared wins, robbed kongs and flower steals. If revealing a flower gives another player 七搶一 and the bot cannot claim 一搶七, it hides the flower. Bots call chow or pung to reduce the estimated distance to a win and take kongs that preserve or improve that distance. They normally declare 叮 when they have a live wait.
 

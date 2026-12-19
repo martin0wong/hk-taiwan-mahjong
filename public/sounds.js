@@ -2,7 +2,7 @@
 // and several players can respond to the same discard between two polls.
 export function tableCues(previous, game, seat) {
   if (!game) return []
-  const prompt = game.exchange ? !game.exchange.ready[seat] :
+  const prompt = game.exchange?.ready ? !game.exchange.ready[seat] :
     game.options.length || (!game.claiming && !game.autoDiscard && game.turn === seat)
   if (!previous || previous.number !== game.number) {
     return prompt && !game.result ? ['turn'] : []

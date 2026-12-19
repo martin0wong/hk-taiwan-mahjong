@@ -327,6 +327,27 @@
 }
 .exchange-row {justify-content:space-between;width:100%;gap:1em;font-size:.9em;min-width:0}
 .exchange-row div {gap:2px}
+.stacks {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:.6em}
+.stack {display:grid;justify-items:center;gap:.5em;min-width:0}
+.stack strong {font-size:.95em}
+.stack div {display:flex;align-items:center;justify-content:center;gap:3px}
+.felt .stack-panel {
+  --w:clamp(20px,min(4.5cqw,8cqh),49px);
+  width:min(58cqw,calc(var(--w)*12));padding-bottom:clamp(10px,2.5cqh,22px);
+}
+.stack-panel .roll b {min-width:0;overflow:hidden;text-overflow:ellipsis}
+.stack-panel .roll {max-width:100%}
+.stack button {touch-action:manipulation;padding:4px 0;border-radius:5px}
+.stack .tile.back {
+  background:linear-gradient(145deg,#62c5aa,#14856c 46%,#085549);
+  border-color:#94dbc6;box-shadow:inset 0 0 0 2px #013a3044,0 3px #fff4d0,0 5px #ba9d65,0 6px 6px #001813;
+}
+.stack button:enabled:hover .back,.stack button:focus-visible .back {transform:translateY(-3px)}
+.stack button[aria-pressed=true] .back {
+  background:linear-gradient(135deg,#ffedaf,#e79839);
+  transform:translateY(-4px);border-color:#ffe49d;
+}
+.stack button[aria-pressed=true] .back::after {content:'✓';color:#573907;font:700 calc(var(--w)*.65)/1 sans-serif}
 .exchange-history summary {cursor:pointer;font-weight:700;padding:8px 0}
 .scores .exchange-panel {margin:10px 0;box-shadow:none;--die:26px;--w:clamp(16px,5vw,24px);font-size:14px;padding:10px}
 .player.bottom {position:static;max-width:100%;--medal:clamp(26px,3.5cqh,42px);font-size:clamp(13px,2cqh,17px)}
@@ -415,7 +436,7 @@
   background:#ffdf8a;outline:2px solid #ffcd62;outline-offset:-1px;
 }
 .hand .card[aria-pressed=true].highlighted:enabled .tile {background:#ffdf8a;transform:translateY(calc(var(--w)*-.26)) rotateX(7deg)}
-.actions [data-action=exchange]:disabled {opacity:.5}
+.actions :is([data-action=exchange],[data-action=collect]):disabled {opacity:.5}
 .hand .card.inspected .tile {outline:2px solid #4de7ff;outline-offset:-2px}
 @media (prefers-reduced-motion:reduce) {
   .card .tile {transition:none}
