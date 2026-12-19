@@ -41,7 +41,7 @@ function nav() {
   const playing = room?.game && !room.game.result
   const pot = room?.score?.ledger.jackpot
   const toggle = sound ? t('Mute sound','靜音') : t('Enable sound','開啟聲音')
-  header.innerHTML = `<div class="brand"><img src="/jade.svg" alt="">Jade Room</div>
+  header.innerHTML = `<div class="brand" lang="zh-Hant"><img src="/mahjong.svg" alt="">港式台牌</div>
     ${playing ? `<div class="bar">
       ${button('code',room.code + icon('copy'),'plain',`title="${t('Copy code','複製編號')}"`)}
       ${button('ledger',icon('ledger') + t('Points','分數') + '<span>· 拉數</span>' +

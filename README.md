@@ -1,4 +1,4 @@
-# Jade Room · 港式台牌
+# 港式台牌
 
 A private browser table for Hong Kong–style Taiwanese mahjong. Play solo against three bots or mix friends and bots at a four-seat table. English and Traditional Chinese. No accounts, matchmaking, ads or betting.
 
