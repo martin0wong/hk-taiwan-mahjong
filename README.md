@@ -13,7 +13,9 @@ npm test
 
 Open [localhost:3000](http://localhost:3000). Create a room with a nickname. Share the room code with friends or use **Add bot** on each open seat. For local multiplayer, open the invite link in fresh tabs with distinct nicknames. Duplicating an existing tab may copy its seat. For separate devices on a trusted LAN, open the host computer's LAN address instead of localhost before creating the room.
 
-The host can start with four occupied seats. Tap a tile to raise it, then tap it again to discard. Tapping another tile changes the selection. Draws and flower replacements happen automatically. Respond to any offered claims, including Pass. After a win or draw the host can deal again. Refresh in the same tab to recover a seat. Leaving or removing a player cancels the current hand. Explicitly leaving as host transfers the role to another player.
+The host can start with four occupied seats. Hover over a tile or slide a finger across your hand to highlight all matching discards in blue. This also works between turns and with a locked hand. Lifting your finger after a swipe keeps the tile in your hand. Click or tap once to discard. You can also focus a tile with Tab and press Enter or Space.
+
+Draws and flower replacements happen automatically. Respond to any offered claims, including Pass. After a win or draw the host can deal again. Refresh in the same tab to recover a seat. Leaving or removing a player cancels the current hand. Explicitly leaving as host transfers the role to another player.
 
 Local rooms live in memory by default. Restarting the server clears them. `npm run dev` watches server files and restarts on changes. Rooms expire six hours after the last successful change.
 
@@ -25,9 +27,46 @@ Each bot sees its own hand and public information. All levels take wins. Difficu
 
 Run `node scripts/benchmark-bots.js` for a local comparison over 96 hands. An optional argument sets the number of 24-hand batches. Each batch rotates the fourth seat's difficulty and carries pulls across eight hands per table. The report counts shared wins for every winner and includes outstanding pulls in points per hand. Results vary with the deals.
 
+### Will a bot follow my discard?
+
+On the second and third discards, a bot [ranks its choices](lib/bots.js#L141-L171) using hand progress, unseen tiles, difficulty and 拉數. If you discard 七萬, [`discardRisk`](lib/bots.js#L86-L100) gives 七萬 one quarter of its usual danger weight **against you**. It checks your whole river, including older discards.
+
+After three consecutive matches, [all three bot levels](lib/bots.js#L173-L191) play the fourth copy if they can, to avoid the 5-point fee. Wins, flower decisions and locked 叮 draws take priority.
+
+This [fixed-deal test](test/bots.test.js#L197-L221) gives the Hard bot in South the same opening hand, including 三萬 and 七萬, in all three cases.
+
+| East discards | South draws | South discards |
+| --- | --- | --- |
+| 七萬 | 東 | 七萬 |
+| 三萬 | 東 | 三萬 |
+| 七萬 | 六萬 | 一筒, keeping 六萬 and 七萬 together |
+
+Run `node --test --test-name-pattern="follow a discard" test/bots.test.js` to replay these choices.
+
+To check [blue discard highlights](public/app.js#L256-L261), hover over any tile you hold that appears in a river. The order of play makes no difference. After 叮, [automatic discards](lib/game.js#L196-L200) follow the player's own draw. Each discard goes through the usual [claim checks](lib/game.js#L153-L172).
+
+## 追牌 and the jackpot
+
+Four players in turn discard the same face. The opener sets the base. A **追** badge marks a held copy that continues the chase at its current value. **追×2** marks the fresh draw that doubles it. If you hold and draw the same face, the copy you click determines the amount.
+
+| Opening tile | All follows held | 1 fresh follow | 2 fresh follows | 3 fresh follows |
+| --- | ---: | ---: | ---: | ---: |
+| 1, 9, wind or dragon | 5 | 10 | 20 | 40 |
+| Suited 2–8 | 15 | 30 | 60 | 120 |
+
+- **Four matches** — The opener pays the full amount into the jackpot. If East opens 七萬, South plays a held 七萬 and West and North each discard a freshly drawn 七萬, East deposits **60** (15 × 2 × 2).
+- **Three matches, then a different discard** — The fourth player deposits **5**, even if they held the matching tile. Their discard starts a new chase. Breaking a shorter run costs nothing.
+- **Interruptions** — A chow, pung or kong breaks the run. Passing keeps it live. Flowers never count, but the ordinary replacement counts as a fresh draw. If the hand ends before the fourth discard, nobody pays for that run.
+
+Open **Points · 拉數** to see deposits and the balance. They settle separately from 拉數. Draws, discard wins (including multiple winners), robbed kongs and flower steals carry the jackpot forward. The next **自摸** collects it all, including any deposits from that hand.
+
+See [chase tracking](lib/chase.js), [jackpot settlement](lib/score.js) and [the replay tests](test/chase.test.js). Run `node --test test/chase.test.js` to check all 34 faces and all eight combinations of held and fresh follows.
+
 ## At the table
 
-Each opponent has a row of tile backs. The gap at one end marks a fresh draw. The center number shows tiles left in the wall. Screen readers can still announce each concealed count.
+On a phone, turn the device sideways for play. If rotation is locked, hold the top of your phone to the left. The lobby and results follow the device orientation.
+
+Your hand runs along the near edge. A gap marks a fresh draw. Discards face the player who played them and form rows of six around the center. The lit wind marks the current turn and the number shows tiles left in the wall. Each seat shows its total if all pulls settled now. Screen readers can announce each concealed count.
 
 The speaker button mutes the game on this device. After a refresh, tap the page to enable audio. Both interface languages use Cantonese calls for 上、碰、槓、叮、食糊、自摸 and 流局. Calls follow confirmed table changes, so a competing claim that loses priority stays silent.
 
@@ -43,7 +82,13 @@ See the [design and rule choices](DESIGN.md) for claim priority, deferred house 
 
 ## Ding and scoring
 
-Select a gold-marked tile and press **Ding · 叮** to preview your waits privately. Confirm to discard it and lock your hand. A normal second tap still discards without declaring. Once locked, you can win or pass, and only the newly drawn tile can be discarded.
+Gold dots mark possible Ding discards. Press **Ding · 叮** to highlight them and dim the rest of your hand. Hover, use Tab or slide a finger over a highlighted tile to see your waits above the hand. Only you can see the preview.
+
+Each wait shows how many copies are unseen. Start with four and subtract your hand, all discards and all sets visible to you. For example, if you hold one Red Dragon and two have been discarded, one is unseen. Another player could be holding it.
+
+Click or tap a highlighted tile once to discard and declare. **Cancel 叮** or Escape returns to normal play. Outside Ding mode a gold-marked tile discards normally.
+
+After Ding, the table automatically discards non-winning draws, including ordinary replacement tiles. A winning draw waits for you to choose **Win** or discard that tile to pass. Flower decisions and opportunities to win on another player's discard still wait for your response.
 
 The [default fan table](SCORING.md) lists 109 scoring entries in Chinese and English, with 160 individually editable values. In the lobby or between hands, the host can open **Scoring table · Advanced**, turn on **Custom values**, search by Chinese or English name and save changes. Zero is allowed. Switching off custom scoring keeps the edits available. **Reset defaults** followed by **Save** removes them. Settings apply to the whole room starting with the next deal.
 

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { botMove, levels } from '../lib/bots.js'
-import { deal, play, tableView } from '../lib/game.js'
+import { deal, play, shuffledWall, tableView } from '../lib/game.js'
 import { emptyLedger, score } from '../lib/score.js'
 import { command } from '../lib/rooms.js'
 import { read, save } from '../lib/store.js'
@@ -191,5 +191,31 @@ test('solo play runs a full hand through room commands without taking over a hum
     assert.equal(state.version,version+1)
   }
   assert.equal(state.pollAfter,undefined)
-  assert.equal(state.score.totals.reduce((sum,n)=>sum+n),0)
+  assert.equal(state.score.totals.reduce((sum,n)=>sum+n,state.score.ledger.jackpot),0)
+})
+
+test('a Hard bot can follow a discard or keep the matching tile for a run', () => {
+  const three = 2, six = 5, seven = 6 // Characters
+  const oneDot = 9, eastWind = 27
+  const south = [three,seven,9,9,12,13,15,16,18,19,20,21,22,23,eastWind,eastWind]
+
+  function reply(discard,draw) {
+    // Fix the whole deal. The other three hands use dots and bamboo so
+    // nobody else can claim East's opening character tile.
+    const wall = shuffledWall().sort((a,b) => a-b)
+    for (const tile of [...south,discard,draw]) wall.splice(wall.indexOf(tile),1)
+    const others = wall.splice(wall.indexOf(oneDot),48)
+    const hands = south.flatMap(tile => [others.shift(),tile,others.shift(),others.shift()])
+    const game = deal(0,1,{wall:[...hands,discard,draw,...wall]})
+    assert.ok(play(game,0,{action:'discard',index:16,number:1,move:0}))
+    assert.equal(game.turn,1)
+    const move = decision(game,'hard',[],1)
+    assert.equal(move.action,'discard')
+    assert.ok(play(game,1,move))
+    return game.players[1].discards[0]
+  }
+
+  assert.equal(reply(seven,eastWind),seven)
+  assert.equal(reply(three,eastWind),three)
+  assert.equal(reply(seven,six),oneDot)
 })

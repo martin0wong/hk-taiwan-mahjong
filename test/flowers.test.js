@@ -72,7 +72,7 @@ test('the last flower with no replacement is a draw and preserves all pulls', ()
     decide(g,type)
     assert.deepEqual(g.result,{type:'draw',reason:'noReplacement'})
     assert.deepEqual(g.wall,[])
-    const old = {settled:[1,-1,0,0],pulls:[{from:1,to:2,count:2,amount:17}]}
+    const old = {settled:[1,-6,0,0],pulls:[{from:1,to:2,count:2,amount:17}],jackpot:5}
     const result = score(old,g)
     assert.deepEqual(result.ledger,old)
     assert.deepEqual(result.payments,[])

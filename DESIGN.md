@@ -10,7 +10,7 @@ This is a good fit for the web. A move changes a few kilobytes of state, and nob
 
 1. **Home.** Offer Create room and Join room in English and Traditional Chinese. Give visitors the rules before asking for a name. The visual theme pairs Victoria Harbour and Taipei with hand-carved tile artwork.
 2. **Invite.** The host picks a nickname. Generate a random six-character code without ambiguous characters. A link pre-fills the same code. Opening a link never seats someone automatically. Show four named wind positions, free seats, a host marker and a copy action. The host starts the deal with four occupied seats.
-3. **Play.** Rotate the view so the local hand is always at the bottom. Show opponents' concealed counts, flowers, melds and discards. Highlight the current wind and latest discard. Tap to raise a tile, then tap that same tile again to discard it. Tapping another tile changes the selection. Only eligible players see claim choices. Do not require everyone to press Pass after each discard.
+3. **Play.** Rotate the view so the local hand is always at the bottom. Center the opposite seat label above its hand. Show opponents' concealed tiles as a row of backs. Give flowers, melds and discards visible ivory and jade edges. Highlight the current wind and latest discard. Highlight discards matching the inspected tile in all four rivers, including between turns. A swipe only previews tiles. A single click or tap discards. In Ding mode, highlight legal discards and show their waits and unseen counts above the hand on hover, focus or swipe. Only eligible players see claim choices. Do not require everyone to press Pass after each discard.
 4. **Resolve.** Reveal every winning hand and the source of the win, or announce a draw. Keep the four players together for another hand. Let people leave explicitly. Refreshing in the same tab should resume a seat.
 
 ## First rules profile
@@ -21,7 +21,9 @@ Use [港式台牌](https://mahjonglogbook.com/guides/hk-taiwanese-mahjong-rules/
 - Five sets and a pair. Allow sequences within one suit, triplets and kongs. On a discard, win beats pung or kong, which beats chow. Only the next player may chow. Wait for every possible win, including on an added kong. Score each winner independently using the shared tile. Resolve lower claims in seat order.
 - No minimum points. Use the entire wall for the prototype. Retain East on a draw or if East is among the winners. Otherwise rotate. No turn timer for friends.
 - Pause automatic flower replacement for a potential seven-to-one split. The drawer can keep a dangerous flower hidden and forfeit winning this hand. A successful steal requires a replacement from the tail to reach 17 tiles. If none remains, the hand is a draw. The host can disable 一搶七 independently.
-- A player may declare 叮 with a discard that leaves a standard or special wait. The player then discards only new draws and cannot meld or kong. Waits are private. Passing a win currently allows a later win. An added kong can be robbed for a win.
+- A player may declare 叮 with a discard that leaves a standard or special wait. The table then discards non-winning draws automatically and pauses for wins and flower decisions. The player cannot meld or kong. Waits are private. Passing a win currently allows a later win. An added kong can be robbed for a win.
+- For [追牌](https://hktwmjtgt.com/fan/chase), track four identical discards in seat order. The house base is 5 for terminals and honors or 15 for suited ranks 2–8. Only a follower discarding the fresh draw doubles it. The server checks the exact hand index before sorting, including for automatic 叮 discards. A chow, pung or kong clears the run.
+- On four matches the opener deposits the accumulated amount into the jackpot. A different fourth discard costs the fourth seat 5. Record deposits against the current hand so reloads and corrections apply each once. Only 自摸 pays out the jackpot. Deposits and payouts leave pairwise 拉數 untouched.
 - The [fan table](SCORING.md) lists each scoring category and its default values. A deal snapshots the room’s values. The server scores all legal decompositions, prices the highest one and lets the host review counts before settlement. Corrections recompute [pairwise 拉數](lib/score.js) from the prior hand. Changing the group starts a fresh score.
 - Confirm the reserve, passed-claim restrictions, stacking and dealer streaks with the group.
 
@@ -29,7 +31,9 @@ Use [港式台牌](https://mahjonglogbook.com/guides/hk-taiwanese-mahjong-rules/
 
 The server gives a bot the same seat-specific view a human gets. It can see its own hand, public discards, exposed melds, flowers, declarations, remaining tile count, fan prices and open pulls. It cannot see the wall order or another player's concealed tiles. The game engine validates every bot action.
 
-All levels accept wins, including shared wins, robbed kongs and flower steals. If revealing a flower gives another player 七搶一 and the bot cannot claim 一搶七, it hides the flower. Bots call chow or pung to reduce the estimated distance to a win and take kongs that preserve or improve that distance. They declare 叮 when they have a live wait.
+All levels accept wins, including shared wins, robbed kongs and flower steals. If revealing a flower gives another player 七搶一 and the bot cannot claim 一搶七, it hides the flower. Bots call chow or pung to reduce the estimated distance to a win and take kongs that preserve or improve that distance. They normally declare 叮 when they have a live wait.
+
+After three matching discards, a bot completes 追牌 whenever it can legally discard the matching face. It still declares 叮 if that discard leaves a live wait. Earlier followers use the normal ranking below. When following with a choice of identical copies, a bot plays the fresh draw. The projected gain for a self-draw includes the current jackpot.
 
 1. Count each distinct discard once. Keep live waits whenever possible. Otherwise keep the choices closest to completing five sets and a pair or seven pairs and a pung. The engine recognizes all special hands for waits and wins. The bot does not plan toward thirteen orphans or sixteen unconnected from a distance.
 2. Before ready, count unseen draws that would improve the hand. Use a typical 20-point hand, discounted by distance, to estimate their value. When ready, project each live winning tile as a self-draw and as a discard from each opponent. Use the room's actual fan prices and the change in settled-now totals. Discount opponent discards to 40% because they can keep the tile.
@@ -44,13 +48,15 @@ Serve static HTML, CSS, SVG and JavaScript with one Node endpoint. Use a memory 
 
 Use periodic reads for the first playtest. At a two-second interval a full table would make 7,200 reads per hour before moves. Measure latency, command count and function usage before public launch. For larger traffic, send a room-changed signal over a private subscription, then fetch a seat-specific view. [Vercel WebSockets](https://vercel.com/changelog/websocket-support-is-now-in-public-beta) are another option with function lifetime and cross-instance coordination to handle. Always resync from storage on reconnect.
 
-Bot rooms store the next move deadline in the same record. After 800 ms, the next authenticated poll advances one visible move or collects bot responses to a shared discard. Concurrent polls compete for one conditional write. Human choices remain pending until resolved by the normal claim rules. Bots pause when nobody is polling and resume on reconnect. No extra worker or service is required.
+The room record stores the deadline for a bot turn or a forced 叮 discard. After 800 ms, the next authenticated poll advances one visible move or collects bot responses to a shared discard. Only the drawing player receives a countdown for a human 叮 discard. Concurrent polls compete for one conditional write. Human choices remain pending until resolved by the normal claim rules. Automatic play pauses when nobody is polling and resumes on reconnect.
 
 Before wider release, add request throttling, abuse controls, disconnected-seat recovery across devices, a host handoff on timeout and cleanup for deserted seats. Validate with four separate mobile clients over a high-latency network. Never log seat secrets, request bodies or the wall.
 
 ## Hosting and monetization
 
 Use a separate Vercel project for this repo. Add `game.martin0wong.com` in project settings and use the [suggested CNAME](https://vercel.com/docs/domains/set-up-custom-domain) at the DNS provider. Keep the root site independent.
+
+For each deployed environment, configure one complete pair of Redis variables supported by [the room store](lib/store.js). Use `UPSTASH_REDIS_REST_URL` with `UPSTASH_REDIS_REST_TOKEN`, or `KV_REST_API_URL` with `KV_REST_API_TOKEN`. The token must allow writes. Test the deployment by creating a room, joining from a second browser and refreshing both seats.
 
 An ordinary subdomain shares the [parent domain's AdSense approval](https://support.google.com/adsense/thread/207159904/site-management-is-changing-in-adsense?hl=en). [Review covers the site](https://support.google.com/adsense/answer/7584263?hl=en). Check the actual rejection reason before resubmitting. Publish original public rules, sample hands, worked scoring examples and an interactive practice hand that one visitor can use without three friends. Link these from the main site. Approval is uncertain.
 

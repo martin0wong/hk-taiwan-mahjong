@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none" stroke="#f3d396" stroke-width="1.25">
+  <g id="corner">
+    <path d="M4 60V20H20V4H60 M10 60V32H32V10H60"/>
+    <path d="m4 12 8-8 8 8-8 8zM20 20h5v5h-5z"/>
+    <path d="m9 12 3-3 3 3-3 3z" fill="#f3d396"/>
+  </g>
+  <use href="#corner" transform="rotate(90 60 60)"/>
+  <use href="#corner" transform="rotate(180 60 60)"/>
+  <use href="#corner" transform="rotate(270 60 60)"/>
+</svg>
