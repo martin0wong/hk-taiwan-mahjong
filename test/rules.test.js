@@ -170,6 +170,31 @@ test('an open hand can declare and a claimed declaration tile leaves no false ma
   assert.equal(g.players[0].oneShotUntil,undefined)
 })
 
+test('食聽牌 follows the actual declaration discard, including shared wins and a later identical tile', () => {
+  const g = readyGame()
+  // Both opponents wait for 白. East declares by discarding 白, then draws
+  // and discards the fourth copy on the next turn if both opponents pass.
+  for (const i of [1,2]) g.players[i].hand = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,33]
+  g.wall = [28,29,30,33,8]
+  assert.ok(act(g,0,'ding',16))
+  const later = structuredClone(g)
+  for (const seat of [1,2]) {
+    assert.ok(act(g,seat,'choose',0))
+    const pass = choices(later,seat).findIndex(o => o.type === 'pass')
+    assert.ok(act(later,seat,'choose',pass))
+  }
+  assert.equal(g.players[0].dingIndex,undefined)
+  assert.deepEqual(g.result.winners,[1,2])
+  for (const seat of [1,2,3,0]) {
+    assert.ok(act(later,seat,'discard',later.players[seat].hand.length-1))
+  }
+  for (const seat of [1,2]) assert.ok(act(later,seat,'choose',0))
+  const bonus = game => Object.values(score(undefined,game).byWinner)
+    .map(p => p.lines.find(l => l.key === 'offDing')?.total ?? 0)
+  assert.deepEqual(bonus(g),[5,5])
+  assert.deepEqual(bonus(later),[0,0])
+})
+
 test('一發 covers the first uninterrupted draw, then expires before later wins', () => {
   for (const at of [0,1,2,3,4,7]) {
     const g = readyGame()

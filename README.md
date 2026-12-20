@@ -128,8 +128,14 @@ After declaring, hover over the gold **!** on the right of your hand or focus it
 After Ding, the table automatically discards non-winning draws, including ordinary replacement tiles. A winning draw waits for you to choose **Win** or discard that tile to pass. Flower decisions and opportunities to win on another player's discard still wait for your response.
 
 - **一發** lasts through the next three opponents' discards and your first draw. Any chow, pung, kong or your next discard ends it, including an automatic discard.
-- **聽牌自摸** scores 10 by default. This single award includes 自摸 and 聽牌. 天聽 and 地聽 have separate rules.
+- **食聽牌** scores 5 for each player who wins on the discard used to declare 叮. Later discards from the same player do not qualify.
+- **聽牌自摸** scores 10 by default and includes 自摸 and 聽牌. If the hand earns **門前清自摸**, it scores that award plus **聽牌** instead, for 15 by default. 天聽 and 地聽 have separate rules.
+- **缺五** requires a hand free of fives, winds and dragons, including any melds.
 - **缺一門** requires exactly two of 萬、筒、索 and no winds or dragons. The host can enable **缺一門 · Allow winds and dragons** in Advanced.
+- A winning discard opens the chow it completes for **明 / 暗** scoring. Other sets keep their own status and the hand can still score **門前清**.
+- **相逢** counts each matching pair of chows across two suits. For example, two 123萬 and one 123筒 give two matches. If the discard completes one 123萬, one match scores 明 and the other 暗. Three matching suits score **三相逢**.
+- **清龍** uses 123、456、789 of one suit. Those same 123 and 789 cannot also score **老少上**.
+- **十六不搭** excludes **七門齊** for both ordinary and wide waits. Individual flowers still score.
 - **三色三步高** needs three suits with runs starting one rank apart, such as 234索、345萬、456筒. 一色三步高 still permits two-rank steps.
 
 The [default fan table](SCORING.md) lists 109 scoring entries in Chinese and English, with 160 individually editable values. In the lobby or between hands, the host can open **Scoring table · Advanced**, turn on **Custom values**, search by Chinese or English name and save changes. Zero is allowed. Switching off custom scoring keeps the edits available. **Reset defaults** followed by **Save** removes them. Settings apply to the whole room starting with the next deal.
