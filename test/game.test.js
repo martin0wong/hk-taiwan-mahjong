@@ -111,6 +111,53 @@ test('completed hands preserve called tiles and Ding in order without changing t
   ])
 })
 
+test('the sideways Ding marker follows repeated calls until a discard stays in the river', () => {
+  let g = fixture()
+  g.players[0].hand = [0,1,2,3,4,5,9,10,11,18,19,20,27,27,27,31,23]
+  g.players[0].discards = [30]
+  g.discardCount = 1
+  g.discardHistory = [{seat:0,tile:30,ding:false}]
+  g.players[1].hand = [21,22,32]
+  g.players[2].hand = [24,24,28]
+  g.players[3].hand = [25,25,25,29]
+  g.wall = [28,29,24,29,25,26,32,29,30,33,28]
+  function check(marker) {
+    for (const seat of [0,1,2,3]) {
+      const east = tableView(g,seat).players[0]
+      assert.equal(east.ding,true)
+      assert.equal(east.dingIndex,marker)
+    }
+  }
+  function discardDraw(seat) {
+    if (seat === 0) assert.equal(tableView(g,0).autoDiscard,true)
+    move(g,seat,'discard',g.players[seat].hand.length-1)
+  }
+
+  // South chows the declaration, West pungs the next tile and North
+  // kongs the one after that. The earlier North wind must stay upright.
+  move(g,0,'ding',16)
+  for (const [seat,call] of [[1,'chow'],[2,'pung'],[3,'kong']]) {
+    check(1)
+    const index = choices(g,seat).findIndex(c => c.type === call)
+    move(g,seat,'choose',index)
+    check(undefined)
+    assert.deepEqual(g.players[0].discards,[30])
+    assert.equal(g.players[0].oneShotUntil,undefined)
+    g = JSON.parse(JSON.stringify(g))
+    for (let i = seat; i < 4; i++) discardDraw(i)
+    discardDraw(0)
+  }
+  check(1)
+  for (const seat of [1,2,3,0]) discardDraw(seat)
+  assert.equal(g.result.type,'draw')
+  check(1)
+  assert.deepEqual(g.players[0].discards,[30,26,33])
+  assert.equal(g.players[0].dingIndex,undefined)
+  const history = tableView(g,2).discardHistory.filter(d => d.seat === 0)
+  assert.deepEqual(history.filter(d => d.ding),[{seat:0,tile:23,ding:true,claim:'chow'}])
+  assert.equal(history.find(d => d.tile === 26).ding,false)
+})
+
 test('a robbed kong leaves the previous discard untouched', () => {
   const g = fixture()
   g.players[0].melds = [{type:'pung',tiles:[2,2,2]}]
