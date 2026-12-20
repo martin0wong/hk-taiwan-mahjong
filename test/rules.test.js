@@ -19,6 +19,7 @@ const act = (g,seat,action,index) => play(g,seat,{ action,index,number:g.number,
 
 test('Ding waits are private, validated and based only on visible copies', () => {
   const g = readyGame()
+  assert.deepEqual(tableView(g,0).dingWaits,[])
   assert.deepEqual(tableView(g,0).dingOptions, [
     { discard:31, waits:[33] }, { discard:33, waits:[31] },
   ])
@@ -30,6 +31,12 @@ test('Ding waits are private, validated and based only on visible copies', () =>
   assert.equal(g.players[0].ding,false)
   assert.ok(act(g,0,'ding',15))
   assert.equal(tableView(g,2).players[0].ding,true)
+  assert.deepEqual(tableView(g,0).dingWaits,[33])
+  for (const other of [1,2,3]) {
+    const view = tableView(g,other)
+    assert.deepEqual(view.dingWaits,[])
+    assert.equal(view.players[0].dingWaits,undefined)
+  }
   assert.equal(g.players[0].dingIndex,0)
 })
 
@@ -53,6 +60,53 @@ test('Ding counts use the same visible copies in the full game and private seat 
   assert.equal(left[33],3)
   assert.ok(act(g,0,'ding',16))
   assert.deepEqual(unseenTiles(tableView(g,0).players,0),left)
+  assert.deepEqual(tableView(g,0).dingWaits,option.waits)
+})
+
+test('the private indicator keeps exhausted waits through a pass and reconnect', () => {
+  const g = readyGame()
+  g.players[0].hand = [0,1,2,3,4,5,9,10,11,18,19,20,22,23,27,27,33]
+  g.players[1].discards = [21,21,21]
+  g.players[1].hand = [21]
+  g.players[2].discards = [24]
+  g.players[3].hand = [24,24]
+  const counts = () => {
+    const view = tableView(JSON.parse(JSON.stringify(g)),0)
+    assert.deepEqual(view.dingWaits,[21,24])
+    const left = unseenTiles(view.players,0,view.last)
+    return view.dingWaits.map(tile => left[tile])
+  }
+  assert.ok(act(g,0,'ding',16))
+  assert.deepEqual(counts(),[1,3])
+  assert.ok(act(g,1,'discard',0))
+  assert.deepEqual(choices(g,0),[{type:'win'},{type:'pass'}])
+  assert.deepEqual(counts(),[0,3])
+  assert.ok(act(g,0,'choose',1))
+  assert.deepEqual(counts(),[0,3])
+})
+
+test('the fourth tile of a pending added kong is visible exactly once', () => {
+  const g = readyGame()
+  g.players[0].hand = [0,1,2,3,4,5,9,10,11,18,19,20,22,23,27,27,33]
+  g.players[1].melds = [{type:'pung',tiles:[21,21,21]}]
+  g.wall[0] = 21
+  assert.ok(act(g,0,'ding',16))
+  assert.ok(act(g,1,'choose',choices(g,1).findIndex(o => o.type === 'add')))
+  const during = tableView(g,0)
+  assert.equal(during.last.rob,true)
+  assert.equal(unseenTiles(during.players,0,during.last)[21],0)
+  assert.ok(act(g,0,'choose',1))
+  const after = tableView(g,0)
+  assert.equal(after.players[1].melds[0].type,'kong')
+  assert.equal(unseenTiles(after.players,0,after.last)[21],0)
+})
+
+test('a sixteen unconnected declaration keeps all sixteen wait faces', () => {
+  const g = readyGame()
+  const faces = [0,3,6,10,13,16,20,23,26,27,28,29,30,31,32,33]
+  g.players[0].hand = [...faces,7]
+  assert.ok(act(g,0,'ding',16))
+  assert.deepEqual(tableView(g,0).dingWaits,faces)
 })
 
 test('a tile discarded to wait on its own face is counted exactly once', () => {
@@ -87,6 +141,7 @@ test('Ding can still win on a discard or self-draw but cannot chow, pung or kong
   assert.ok(act(g,2,'discard',0))
   assert.deepEqual(choices(g,0),[{type:'win'},{type:'pass'}])
   assert.ok(act(g,0,'choose',0))
+  assert.deepEqual(tableView(g,0).dingWaits,[])
   const points = score(emptyLedger(),g).points
   assert.deepEqual(Object.fromEntries(points.lines.map(l => [l.key,l.total])),{
     noFlower:1, five_1:15, skyDing:40, first:5, early4:40,
@@ -111,6 +166,7 @@ test('an open hand can declare and a claimed declaration tile leaves no false ma
   assert.ok(act(g,1,'choose',0))
   assert.equal(g.players[0].ding,true)
   assert.equal(g.players[0].dingIndex,undefined)
+  assert.deepEqual(tableView(g,0).dingWaits,[31])
   assert.equal(g.players[0].oneShotUntil,undefined)
 })
 
