@@ -4,7 +4,7 @@ A private browser table for Hong Kong–style Taiwanese mahjong. Play solo again
 
 ## Run locally
 
-Use Node.js 26 to match Vercel. There are no packages to install.
+Use Node.js 26 to match Vercel. The local Node server and game tests need no dependencies. The optional [Cloudflare staging Worker](cloudflare/README.md) has a separate toolchain.
 
 ```sh
 npm start
@@ -109,7 +109,7 @@ The speaker button mutes the game on this device. After a refresh, tap the page 
 
 ## Vercel Speed Insights
 
-The game loads [Speed Insights](https://vercel.com/docs/speed-insights/quickstart) from Vercel on HTTPS. The local HTTP server skips it.
+The Vercel site loads [Speed Insights](https://vercel.com/docs/speed-insights/quickstart) on HTTPS. The local HTTP server and Cloudflare staging build skip it.
 
 ## Scope
 
