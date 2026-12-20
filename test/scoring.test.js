@@ -196,6 +196,25 @@ test('三色三步高 steps by one, while 一色三步高 can still step by two'
   assert.equal(automatic(four).mixed4_0,1)
 })
 
+test('十六不搭 excludes 七門齊 for both wait tiers without changing ordinary hands', () => {
+  // #23 North draws 5m after Ding, with 冬、菊、蘭.
+  const g = won([1,8,11,14,17,18,21,24,27,28,29,30,31,32,32,33,4])
+  g.dealer = 1
+  g.result.from = 0
+  const player = g.players[0]
+  player.flowers = [37,40,39]
+  player.discards = [16,6,29,16,31,22,13,19]
+  player.ding = true
+  assert.deepEqual(automatic(g),{flower:2,ownFlower:1,dingSelf:1,apart_0:1})
+  assert.equal(score(undefined,g).points.fan,74)
+
+  g.overrides = {seven_1:500}
+  player.hand = [0,3,6,10,13,16,20,23,26,27,28,29,30,31,32,33,33]
+  assert.deepEqual(automatic(g),{flower:2,ownFlower:1,dingSelf:1,apart_1:1})
+  player.hand = [0,1,2,9,10,11,18,19,20,27,27,27,31,31,31,32,32]
+  assert.equal(automatic(g).seven_1,1)
+})
+
 test('special hands work for the validator, Ding preview and scoring', () => {
   const cases = [
     ['apart_1',[0,3,6,10,13,16,20,23,26,27,28,29,30,31,32,33,33]],
