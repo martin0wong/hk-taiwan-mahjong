@@ -123,6 +123,8 @@ Each wait shows how many copies are unseen. Start with four and subtract your ha
 
 Click or tap a highlighted tile once to discard and declare. **Cancel 叮** or Escape returns to normal play. Outside Ding mode a gold-marked tile discards normally.
 
+Your 叮 discard lies sideways in the river. If someone takes it for 上、碰 or 槓, your next discard that stays in the river lies sideways instead. The 叮 badge stays beside your name. Only the original discard counts as the declaration in scoring and history.
+
 After declaring, hover over the gold **!** on the right of your hand or focus it with Tab. Click or tap to keep the panel open. Tap again, tap elsewhere or press Escape to close it. Only you see your waits. The counts below each tile update as play continues. A dimmed tile with **×0** means all four copies are visible.
 
 After Ding, the table automatically discards non-winning draws, including ordinary replacement tiles. A winning draw waits for you to choose **Win** or discard that tile to pass. Flower decisions and opportunities to win on another player's discard still wait for your response.
