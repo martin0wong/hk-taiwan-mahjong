@@ -37,16 +37,20 @@ Everyone puts out three tiles face down. One red die determines how you receive 
 
 On 1 or 6, the dealer picks first, then each seat in turn order. Choose one back in each named stack. Tap another back in the same stack to change your pick. A sole remaining tile is preselected. Press **Take tiles** to confirm all three. The next player picks from the remaining tiles. The other rolls exchange all four sets simultaneously.
 
-### 3 dice · 1–6 tiles · 三骰換一至六張
+### 3 dice · 3–6 tiles · 三骰換三至六張
 
-Everyone passes the number of tiles on the blue die. Count yourself as 1 and use the sum of red and white to find the recipient.
+Reroll **all three dice** if blue shows **1 or 2**, or if red and white add up to **5 or 9**. Use the final roll for both the number of tiles and the direction. Count yourself as 1 when finding the recipient.
 
 | Red + white | Send to |
 | --- | --- |
 | 2, 6, 10 | 下家 · Right |
 | 3, 7, 11 | 對家 · Across |
 | 4, 8, 12 | 上家 · Left |
-| 5, 9 | Reroll all three dice. The final blue roll sets the tile count. |
+| 5, 9 | Reroll all three dice. |
+
+On **blue 3 or 4**, everyone swaps that many tiles. After seeing the incoming tiles, the dealer can choose **Draw and play** or **Swap again**. A second swap uses the same count and direction. Everyone chooses afresh from their updated hand, including any tiles just received. The dealer draws tile 17 after the final swap. Both swaps are recorded privately under **Points · 拉數**.
+
+On **blue 5 or 6**, everyone swaps that many tiles once. The fixed one-die mode also ends after one exchange.
 
 See the [exchange rules](lib/exchange.js) and [tests for dice, privacy and turn order](test/exchange.test.js).
 

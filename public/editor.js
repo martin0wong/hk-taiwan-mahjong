@@ -2,7 +2,7 @@ import { groups, entries } from './fan.js'
 
 export function exchangeSelector(t, mode = 'off', editable = false) {
   const modes = {off:t('Off','不換牌'),fixed:t('1 die · 3 tiles','單骰 · 固定換三張'),
-    dice:t('3 dice · 1–6 tiles','三骰 · 換一至六張')}
+    dice:t('3 dice · 3–6 tiles','三骰 · 換三至六張')}
   if (mode === 'single') mode = 'fixed'
   return `<label class="advanced exchange-mode">${t('Opening exchange','開局換牌')}
     <select name="exchangeMode" ${editable ? '' : 'disabled'}>

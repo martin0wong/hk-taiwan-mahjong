@@ -39,7 +39,9 @@ export function diceRoll({red,white,blue,rerolls = []}, elapsed) {
     ${cube('red',r,prior?.[0])}${w ? cube('white',w,prior?.[1]) : ''}
     ${b ? cube('blue',b,prior?.[2]) : ''}
   </div>`
-  return {html,remaining:duration-time,reroll:prior && prior[0]+prior[1]}
+  const reroll = prior && prior[0]+prior[1]
+  const lowBlue = prior?.[2] < 3 && reroll !== 5 && reroll !== 9 ? prior[2] : undefined
+  return {html,remaining:duration-time,reroll,lowBlue}
 }
 
 export function stackPanel(info, turn, seat, picks, name, t, tiles) {
@@ -59,7 +61,7 @@ export function stackPanel(info, turn, seat, picks, name, t, tiles) {
   </section>`
 }
 
-export function exchangePanel(info, seat, name, t, tiles) {
+export function exchangePanel(info, seat, name, t, tiles, history = false) {
   const {red,white,blue,offset,received} = info
   const redDie = die('red-die',red,t('Red','紅骰'))
   const ready = received ? '' : `${info.ready.filter(Boolean).length}/4 ${t('ready','已選好')}`
@@ -78,7 +80,10 @@ export function exchangePanel(info, seat, name, t, tiles) {
   const to = name((seat+offset)%4)
   const from = name((seat+4-offset)%4)
   const direction = [null,t('Right','下家'),t('Across','對家'),t('Left','上家')][offset]
-  const amount = t(`${count} tile${count===1?'':'s'}`,`${count} 張`)
+  const amount = t(`${count} tiles`,`${count} 張`)
+  const rows = data => `<div class="exchange-row"><span>${t('Sent to','交給')} ${to}</span><div>${tiles(data.sent)}</div></div>
+    <div class="exchange-row"><span>${t('From','來自')} ${from}</span><div>${tiles(data.received)}</div></div>`
+  const second = info.round === 2 || info.first
   return `<section class="exchange-panel" aria-label="${t('Opening exchange','開局換牌')}">
     <div class="roll">
       ${redDie}
@@ -88,9 +93,11 @@ export function exchangePanel(info, seat, name, t, tiles) {
       ${blue ? die('blue-die',blue,t('Blue','藍骰')) : t('Fixed','固定')}
       <b>${amount}</b>` : `<b>${offset === 1 ? t('3 from previous player','上家給你三張') : t('3 from next player','下家給你三張')}</b>`}
     </div>
-    ${received ? `<div class="exchange-row"><span>${t('Sent to','交給')} ${to}</span><div>${tiles(info.sent)}</div></div>
-      <div class="exchange-row"><span>${t('From','來自')} ${from}</span><div>${tiles(received)}</div></div>` :
-      `<strong>${t('Send to','交給')} ${to}</strong>
+    ${history && info.first ? `<strong>${t('First swap','第一次換牌')}</strong>${rows(info.first)}` : ''}
+    ${second ? `<strong>${t('Second swap','第二次換牌')}</strong>` : ''}
+    ${received ? rows(info) :
+      `${info.previous ? `<div class="exchange-row"><span>${t('Just received','剛收到')}</span><div>${tiles(info.previous)}</div></div>` : ''}
+      <strong>${t('Send to','交給')} ${to}</strong>
       <small>${t('Receive from','收牌來自')} ${from} · ${ready}</small>`}
   </section>`
 }

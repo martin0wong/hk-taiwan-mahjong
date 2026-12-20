@@ -73,5 +73,6 @@ test('opening exchange offers only off, fixed one-die and variable three-dice ch
   const html = exchangeSelector(en,'fixed',true)
   assert.deepEqual([...html.matchAll(/option value="([^"]+)"/g)].map(m => m[1]),['off','fixed','dice'])
   assert.match(html,/value="fixed" selected>1 die · 3 tiles/)
-  assert.match(exchangeSelector(zh,'dice'),/value="dice" selected>三骰 · 換一至六張/)
+  assert.match(html,/value="dice" >3 dice · 3–6 tiles/)
+  assert.match(exchangeSelector(zh,'dice'),/value="dice" selected>三骰 · 換三至六張/)
 })
