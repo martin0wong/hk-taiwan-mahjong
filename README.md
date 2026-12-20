@@ -15,7 +15,7 @@ Open [localhost:3000](http://localhost:3000). Create a room with a nickname. Sha
 
 The host can start with four occupied seats. Hover over a tile or slide a finger across your hand to highlight all matching discards in blue. This also works between turns and with a locked hand. Lifting your finger after a swipe keeps the tile in your hand. Click or tap once to discard. You can also focus a tile with Tab and press Enter or Space.
 
-Draws and flower replacements happen automatically. Respond to any offered claims, including Pass. After a win or draw the host can deal again. Refresh in the same tab to recover a seat. Leaving or removing a player cancels the current hand. Explicitly leaving as host transfers the role to another player.
+Draws and flower replacements happen automatically. Respond to any offered claims, including Pass. After a win or draw the host can deal again. Returning to the game tab or reconnecting to the network automatically updates the table using your existing seat. Refreshing the same tab also restores your seat. Leaving or removing a player cancels the current hand. Explicitly leaving as host transfers the role to another player.
 
 Local rooms live in memory by default. Restarting the server clears them. `npm run dev` watches server files and restarts on changes. Rooms expire six hours after the last successful change.
 

@@ -15,6 +15,7 @@ let zh = localStorage.language === 'zh'
 let sound = localStorage.sound !== 'off'
 let room, timer, toastTimer, session
 let sending = false
+let syncAfterSend = false
 let choosingDing = false
 const exchangeSlots = new Set()
 let stackPicks = []
@@ -542,6 +543,20 @@ function syncLater(delay) {
   if (session) timer = setTimeout(() => request('read'), delay)
 }
 
+function resumeRoom() {
+  if (document.hidden || !session) return
+  // A move may already be committed. Let it finish and read once afterwards.
+  if (sending) {
+    syncAfterSend = true
+    return
+  }
+  // A suspended poll can block every new read. Retire it immediately, then
+  // coalesce the visibility, focus and restore events into one fresh poll.
+  pendingRead?.abort()
+  pendingRead = undefined
+  syncLater(50)
+}
+
 async function request(action, extra = {}) {
   const polling = action === 'read'
   if (sending || (polling && (!session || pendingRead))) return
@@ -641,7 +656,9 @@ async function request(action, extra = {}) {
       pendingRead = undefined
       sending = false
       if (submit) submit.disabled = false
-      syncLater(offline ? 4000 : room?.game && !room.game.result ? Math.max(100,delay ?? 1250) : 2000)
+      const nextPoll = offline ? 4000 : room?.game && !room.game.result ? Math.max(100,delay ?? 1250) : 2000
+      syncLater(syncAfterSend ? 0 : nextPoll)
+      syncAfterSend = false
     }
   }
 }
@@ -794,6 +811,10 @@ if (invite) {
     request('read')
   } else entryForm(true,invite)
 }
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && session) request('read')
+document.addEventListener('visibilitychange', resumeRoom)
+document.addEventListener('resume', resumeRoom)
+window.addEventListener('focus', resumeRoom)
+window.addEventListener('online', resumeRoom)
+window.addEventListener('pageshow', e => {
+  if (e.persisted) resumeRoom()
 })
