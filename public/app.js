@@ -1,5 +1,5 @@
 import { fanByKey } from './fan.js'
-import { openEditor, exchangeSelector } from './editor.js'
+import { openEditor, openHandEditor, exchangeSelector } from './editor.js'
 import { icon, tile, label } from './art.js'
 import { tableCues, unlockSound, playCues, muteSound } from './sounds.js'
 import { bindHandInput } from './hand-input.js'
@@ -22,6 +22,7 @@ let showExchange = false
 let rollStartedAt, rolling, rollTimer
 let offline = false
 let pendingRead
+let reports = {}
 const t = (en, tc) => zh ? tc : en
 const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const name = i => escape(room.bots?.[i] && zh ? room.names[i].replace('Bot ','電腦 ') : room.names[i])
@@ -44,7 +45,7 @@ function notify(message) {
 
 function nav() {
   document.documentElement.lang = zh ? 'zh-Hant' : 'en'
-  const playing = room?.game && !room.game.result
+  const playing = room?.game
   const pot = room?.score?.ledger.jackpot
   const toggle = sound ? t('Mute sound','靜音') : t('Enable sound','開啟聲音')
   header.innerHTML = `<div class="brand"><img src="/mahjong.svg" alt="">${gameName()}</div>
@@ -106,9 +107,9 @@ function rules() {
     <p>${t('Make a run of three consecutive numbers in one suit, three matching tiles, or a kong of four. Winds and dragons cannot form runs.','同一花色的連續三張為順子，三張相同為刻子，四張相同可開槓。字牌不能組成順子。')}</p>
     <div class="examples">${[[0,1,2],[13,13,13],[31,31]].map(group => `<div>${group.map(v => tile(v,zh)).join('')}</div>`).join('')}</div>
     <h3>${t('Opening exchange','開局換牌')}</h3>
-    <p>${t('The host can enable an exchange before East draws. Choose three tiles, or as many as the blue die shows. Flowers stay with you. Tap again to deselect. Confirm locks your choice.','房主可開啟換牌，莊家摸牌前四家一起換。選三張，或按藍骰點數選一至六張。可選不同花色，花牌不能換。再按一次取消選擇，確認後鎖定。')}</p>
-    <p>${t('Single die · On 1 or 6, put three tiles face down. Starting with the dealer, take turns picking one tile from each other player’s stack. On 2 or 4, receive three from the previous player. On 3 or 5, receive three from the next player.','單骰換三張時，擲出 1 或 6，各家放出三張暗牌，由莊家開始依次從其餘三家各揀一張。擲出 2 或 4 收上家三張，3 或 5 收下家三張。')}</p>
-    <p>${t('With two or three dice, red + white sets the recipient. Send 2/6/10 to the right, 3/7/11 across, and 4/8/12 to the left. On 5 or 9, reroll all dice. In blue die mode, the final blue roll sets the tile count.','雙骰或三骰以紅白骰相加決定方向。2、6、10 給下家，3、7、11 給對家，4、8、12 給上家。5 或 9 重擲全部骰子。使用藍骰時，按最後一次的藍骰點數換牌。')}</p>
+    <p>${t('The host can enable an exchange before East draws. Choose three tiles, or as many as the blue die shows. Flowers stay with you. Tap again to deselect. Confirm locks your choice.','房主可開啟換牌，莊家摸牌前四家一起換。選三張，或按藍骰點數選三至六張。可選不同花色，花牌不能換。再按一次取消選擇，確認後鎖定。')}</p>
+    <p>${t('Fixed three · Roll one die. On 1 or 6, put three tiles face down. Starting with the dealer, take turns picking one tile from each other player’s stack. On 2 or 4, receive three from the previous player. On 3 or 5, receive three from the next player.','固定換三張只擲一粒骰。擲出 1 或 6，各家放出三張暗牌，由莊家開始依次從其餘三家各揀一張。擲出 2 或 4 收上家三張，3 或 5 收下家三張。')}</p>
+    <p>${t('Three dice · Reroll all three if blue shows 1 or 2, or red + white totals 5 or 9. Send 2/6/10 to the right, 3/7/11 across, and 4/8/12 to the left. Swap as many tiles as blue shows. On 3 or 4, the dealer may call one more swap with the same count and direction after seeing the first exchange.','三骰換牌按藍骰點數換牌。藍骰出 1 或 2，或紅白骰合計 5 或 9，三粒骰全部重擲。紅白骰合計 2、6、10 給下家，3、7、11 給對家，4、8、12 給上家。藍骰出 3 或 4，莊家收牌後可決定按原方向及張數再換一次，最多兩次。')}</p>
     <h3>${t('Draw and discard','摸牌與打牌')}</h3>
     <p>${t('Each player gets 16 tiles. East draws first, then play moves counterclockwise. Hover or slide a finger across your hand to highlight matching discards in blue, even between turns. Lifting after a swipe keeps the tile in your hand. Click or tap once to discard.','每人十六張，東家先摸，逆時針輪流摸打。移動滑鼠或用手指在手牌上滑動，四家牌河中的同款牌會亮起藍光，未輪到你也能查看。滑動後放手不會出牌。按一下或輕觸一下即打出。')}</p>
     <h3>${t('Claim or pass','上、碰、槓、食糊')}</h3>
@@ -191,7 +192,7 @@ function concealedRow(count, drawn) {
 function playerLabel(player,i) {
   const total = room.score.totals[i]
   const g = room.game
-  return `<div class="player ${position(i)}${i === g.turn && !g.claiming && !g.exchange?.ready ? ' active' : ''}">
+  return `<div class="player ${position(i)}${!g.result && i === g.turn && !g.claiming && !g.exchange?.ready ? ' active' : ''}">
     <b class="wind">${wind(i)}</b>
     <div class="identity">
       <strong title="${name(i)}">${name(i)}</strong>
@@ -201,7 +202,7 @@ function playerLabel(player,i) {
         ${i === room.seat && g.dead ? '<b class="ding-badge">相公</b>' : ''}
       </small>
     </div>
-    ${i !== room.seat && room.seat === room.host ? removeButton(i) : ''}
+    ${!g.result && i !== room.seat && room.seat === room.host ? removeButton(i) : ''}
   </div>`
 }
 
@@ -224,13 +225,13 @@ function seatView(player,i) {
     </div>`}
     <div class="discards">${player.discards.map((v,j) => tile(v,zh,
       (j === player.dingIndex ? 'declared ' : '') +
-      (i === g.last?.seat && j === player.discards.length-1 ? 'latest' : ''))).join('')}</div>
+      (!g.result && i === g.last?.seat && j === player.discards.length-1 ? 'latest' : ''))).join('')}</div>
   </div>`
 }
 
 function compass(g) {
   return `<div class="compass">
-    ${g.players.map((_,i) => `<b class="${position(i)}${i === g.turn && !g.claiming ? ' active' : ''}">${wind(i)}</b>`).join('')}
+    ${g.players.map((_,i) => `<b class="${position(i)}${!g.result && i === g.turn && !g.claiming ? ' active' : ''}">${wind(i)}</b>`).join('')}
     <strong>${g.remaining}</strong><small>${t('Tiles left','剩餘張數')}</small>
   </div>`
 }
@@ -312,7 +313,7 @@ function handCards(own) {
   return own.hand.map((v,i) => {
     if (g.exchange) {
       const selected = g.exchange.selected?.includes(i) ?? exchangeSlots.has(i)
-      const disabled = rolling || g.exchange.stacks || g.exchange.selected || v >= 34
+      const disabled = rolling || !g.exchange.ready || g.exchange.selected || v >= 34
       return button('pick',tile(v,zh),'card',
         `aria-pressed="${selected}" aria-label="${label(v,zh)}" data-index="${i}" ${disabled ? 'disabled' : ''}`)
     }
@@ -329,11 +330,17 @@ function handCards(own) {
 }
 
 function actionButtons() {
+  if (room.game.result) return button('summary',t('Show summary','查看結算'),'gold')
   if (rolling) return `<span role="status">${rolling.reroll
-    ? rolling.reroll + t(' · Reroll all dice',' · 重擲全部骰子')
+    ? (rolling.lowBlue ? t('Blue ','藍骰 ')+rolling.lowBlue : rolling.reroll) + t(' · Reroll all dice',' · 重擲全部骰子')
     : t('Rolling for the exchange…','開局換牌 · 擲骰中…')}</span>`
   if (showExchange) return button('continue',t('Continue','繼續'),'gold')
   const exchange = room.game.exchange
+  if (exchange?.deciding) {
+    if (room.seat !== room.game.dealer) return `<span role="status">${t('Dealer is deciding on a second swap…','等待莊家決定是否再換一次…')}</span>`
+    return button('repeat-exchange',t(`Swap ${exchange.count} again`,`再換 ${exchange.count} 張`),'outline') +
+      button('finish-exchange',t('Draw and play','摸牌開局'),'gold')
+  }
   if (exchange?.stacks) {
     if (room.game.turn !== room.seat) return `<span role="status">${t('Waiting for picks…','等待揀牌…')}</span>`
     const count = stackPicks.filter(Number.isInteger).length
@@ -399,7 +406,7 @@ function scoreboard(showReceipt = false) {
     <div class="pot-balance"><b>${pot} · ${ledger.jackpot ?? 0} ${t('pts','分')}</b><small>${t('Next self-draw wins','下次自摸獨收')}</small></div>
     ${room.game.exchanged ? `<details class="exchange-history" ${showReceipt ? 'open' : ''}>
       <summary>${t('Your opening exchange','你的開局換牌')}</summary>
-      ${exchangePanel(room.game.exchanged,room.seat,name,t,tiles)}
+      ${exchangePanel(room.game.exchanged,room.seat,name,t,tiles,true)}
     </details>` : ''}
     <h3>${t('Open pulls · 拉數','拉數')}</h3>
     <ul>${lines(ledger.pulls) || `<li>${t('No open pulls','沒有未結拉數')}</li>`}</ul>
@@ -411,12 +418,33 @@ function scoreboard(showReceipt = false) {
   </div>`
 }
 
+function reportControls(seat) {
+  const newIssue = 'https://github.com/martin0wong/hk-taiwan-mahjong/issues/new'
+  const draft = reports[seat]?.draft
+  const action = button('report',draft ? t('Edit draft','修改草稿') : t('Report incorrect','報告計番錯誤'),
+    'plain small',`data-index="${seat}"`)
+  const notice = t('Only report scoring bugs. To skip a fan, the host can use Review awards.',
+    '只報告自動計番錯誤。自訂家規或不計某番，請由房主核對牌型。')
+  const privacy = t('Submit the draft yourself on GitHub. Your GitHub username, the winning hand, table history and both fan lists will be public.',
+    '請用自己的 GitHub 帳戶提交草稿。提交後會公開你的 GitHub 用戶名、食糊牌、出牌紀錄及更正前後的番種。')
+  return `<div class="report-note">
+    ${action}<small><span>${notice} </span>${privacy}</small>
+    ${draft ? `<div role="status">
+      <a href="${newIssue}?${escape(new URLSearchParams(draft).toString())}" target="_blank" rel="noreferrer">${t('Review draft on GitHub ↗','在 GitHub 查看草稿 ↗')}</a>
+    </div>` : ''}
+  </div>`
+}
+
 function handPoints(seat) {
   const { base, lines, fan, extra, value, reviewed } = room.score.byWinner[seat]
   const editable = room.host === room.seat && !room.score.closed
-  return `<div class="points">
-    <b>${t('Points per payer','每家分數')} · ${value}</b>
-    <div>${t('Base ','底 ')}${base} + ${fan} ${t('fan','番')}${extra ? ' + '+extra+t(' extra',' 其他番') : ''}</div>
+  return `<div class="points-heading">
+      <div><b>${t('Points per payer','每家分數')} · ${value}</b>
+        <div>${t('Base ','底 ')}${base} + ${fan} ${t('fan','番')}${extra ? ' + '+extra+t(' extra',' 其他番') : ''}</div></div>
+      ${editable ? button('review',t('Review awards','核對牌型'),'secondary small',`data-index="${seat}"`) : ''}
+    </div>
+  <div class="report-controls">${reportControls(seat)}</div>
+  <div class="points">
     <details class="awards" open><summary>${reviewed ? t('Reviewed by host','房主核對') : t('Automatic scoring','自動計番')}</summary>
       ${lines.map(line => {
         const e = fanByKey[line.key]
@@ -424,11 +452,12 @@ function handPoints(seat) {
           <b>${line.count > 1 ? line.count+' × '+line.value+' = ' : ''}${line.total}</b></div>`
       }).join('')}
     </details>
-    ${editable ? `${button('review',t('Review awards','核對牌型'),'secondary small',`data-index="${seat}"`)}<form class="fan" data-seat="${seat}">
+    ${editable ? `<form class="fan" data-seat="${seat}">
       <label>${t('Other fan','其他番')}<input name="extra" type="number" inputmode="numeric" min="0" max="9999" value="${extra}" required></label>
       <button class="secondary small" type="submit">${t('Apply','更新')}</button>
     </form>` : ''}
-  </div>`
+  </div>
+  <div class="edit-slot"></div>`
 }
 
 function winningHands() {
@@ -442,46 +471,66 @@ function winningHands() {
   const source = flower ? fanByKey[flower].zh + t(' · Paid by ',' · 付款：') + name(from)
     : winner === from ? t('Self-drawn','自摸')
     : (rob ? t('Robbed kong from ','搶槓：') : t('Discarded by ','出銃：')) + name(from)
-  return `<h2>${title}</h2><p>${source}${winners ? ' · ' + label(g.result.tile,zh) : ''}</p>
+  const winningTile = g.players[winner].hand.at(-1)
+  return `<h2>${title}</h2><p>${source}${flower ? '' : ' · ' + label(winningTile,zh)}</p>
     ${(winners ?? [winner]).map(seat => {
       const player = g.players[seat]
       const points = room.score.byWinner[seat]
-      return `<article>
+      return `<article data-winner="${seat}">
         ${winners ? `<h3><b class="wind">${wind(seat)}</b> ${name(seat)} <strong>+${points.value}</strong></h3>` : ''}
-        <div class="reveal">${player.melds.map(m => `<div>${tiles(m.tiles)}</div>`).join('')}${tiles(player.hand)}</div>
-        ${player.flowers.length ? `<div class="reveal">${tiles(player.flowers)}</div>` : ''}
-        ${winners ? `<details class="breakdown" data-seat="${seat}"><summary>${t('Score breakdown','計分明細')} · ${points.fan + points.extra} ${t('fan','番')}</summary>
-          ${handPoints(seat)}</details>` : handPoints(seat)}
+        <div class="reveal">${player.melds.map(m => `<div>${tiles(m.tiles)}</div>`).join('')}${tiles(player.hand.slice(0,-1))}${tile(player.hand.at(-1),zh,'winning-tile')}
+          ${player.flowers.length ? `<div class="win-flowers">${tiles(player.flowers)}</div>` : ''}</div>
+        ${handPoints(seat)}
       </article>`
     }).join('')}`
 }
 
+function discardLog(history) {
+  const claims = {win:t('Win','食糊'),chow:t('Chow','上'),pung:t('Pung','碰'),kong:t('Kong','槓')}
+  return `<div class="discard-log" hidden>
+    <div class="seat-key">${room.names.map((_,i) => `<span><b>${wind(i)}</b> ${name(i)}</span>`).join('')}</div>
+    <ol>${history.map(({seat,tile:v,ding,claim},i) =>
+      `<li class="${claim ? 'claimed' : ''}"><span>${i+1} <b>${wind(seat)}</b></span>${tile(v,zh)}
+        <strong>${[ding && '叮',claims[claim]].filter(Boolean).join(' · ')}</strong></li>`).join('')}</ol>
+  </div>`
+}
+
 function result() {
   const bots = room.bots?.flatMap((level,i) => level ? [i] : []) ?? []
-  return `<section class="panel outcome">
-    ${winningHands()}
-    ${scoreboard()}
-    ${bots.length ? `<details class="bot-settings"><summary>${t('Bot difficulty','電腦難度')}</summary>
-      ${bots.map(i => `<div class="seat"><b class="wind">${wind(i)}</b>${name(i)}${botLevel(i)}</div>`).join('')}
-    </details>` : ''}
-    ${settingsButton()}
-    ${room.seat === room.host ? `<div class="next-hand">
-      ${room.score?.ledger.pulls.length ? button('settle',t('Settle pulls','埋單結清'),'secondary') : ''}
-      ${button('start',t('Next hand','下一鋪'),'primary')}
-    </div>` : `<p>${t('Waiting for the host…','等待房主…')}</p>`}
-    ${button('leave',leaveText(),'plain leave')}
-  </section>`
+  const history = room.game.discardHistory
+  return `<div class="summary-layer" data-number="${room.game.number}">
+    <section class="panel outcome" aria-label="${t('Hand summary','本鋪結算')}">
+      <div class="summary-bar">
+        ${button('breakdown',t('Summary','結算'),'plain','aria-pressed="true"')}
+        ${history?.length ? button('history',t('Discards','出牌紀錄')+' · '+history.length,'plain','aria-pressed="false"') : ''}
+        ${button('table',t('View table','查看牌枱'),'secondary small')}
+      </div>
+      <div class="summary-body">
+        ${winningHands()}
+        ${scoreboard()}
+        ${bots.length ? `<details class="bot-settings"><summary>${t('Bot difficulty','電腦難度')}</summary>
+          ${bots.map(i => `<div class="seat"><b class="wind">${wind(i)}</b>${name(i)}${botLevel(i)}</div>`).join('')}
+        </details>` : ''}
+        ${settingsButton()}
+      </div>
+      ${history?.length ? discardLog(history) : ''}
+      <div class="next-hand">${room.seat === room.host ? `
+        ${room.score?.ledger.pulls.length ? button('settle',t('Settle pulls','埋單結清'),'secondary') : ''}
+        ${button('start',t('Next hand','下一鋪'),'primary')}` : `<p>${t('Waiting for the host…','等待房主…')}</p>`}
+      </div>
+    </section>
+  </div>`
 }
 
 function table() {
   const g = room.game
-  if (g.result) return result()
-  const exchange = g.exchange ?? (showExchange ? g.exchanged : null)
+  const exchange = g.exchange?.deciding || showExchange ? g.exchanged :
+    g.exchange?.round === 2 ? {...g.exchange,previous:g.exchanged.received} : g.exchange
   const panel = rolling ? rolling.html : exchange?.stacks
     ? stackPanel(exchange,g.turn,room.seat,stackPicks,name,t,tiles)
     : exchange ? exchangePanel(exchange,room.seat,name,t,tiles) : ''
   const rows = Math.max(3,...g.players.map(p => Math.ceil(p.discards.length/6)))
-  return `<section class="table">
+  return `<section class="table" ${g.result ? 'inert' : ''}>
     <div class="felt" style="--rows:${rows}">
       <div class="surface">
         ${exchange ? '' : compass(g)}
@@ -491,25 +540,96 @@ function table() {
       ${panel}
     </div>
     <div id="rack">${controls()}</div>
-  </section>`
+  </section>${g.result ? result() : ''}`
 }
 
-function render() {
+function showTable(visible) {
+  const layer = main.querySelector('.summary-layer')
+  layer.hidden = visible
+  main.querySelector('.table').inert = !visible
+  main.querySelector(visible ? '[data-action=summary]' : '.summary-bar [aria-pressed=true]').focus({preventScroll:true})
+}
+
+function showHistory(visible) {
+  const log = main.querySelector('.discard-log')
+  if (!log) return
+  log.hidden = !visible
+  main.querySelector('.summary-body').hidden = visible
+  main.querySelector('[data-action=breakdown]').setAttribute('aria-pressed',String(!visible))
+  main.querySelector('[data-action=history]').setAttribute('aria-pressed',String(visible))
+}
+
+function editHand(winner, report, previous) {
+  const body = main.querySelector('.summary-body')
+  const article = body.querySelector(`[data-winner="${winner}"]`)
+  const container = article.querySelector('.edit-slot')
+  const action = report ? 'report' : 'review'
+  const trigger = article.querySelector(`[data-action=${action}]`)
+  if (!trigger || trigger.disabled) return
+  const top = body.scrollTop
+  article.dataset.edit = action
+  const tab = main.querySelector('[data-action=breakdown]')
+  tab.textContent = trigger.textContent
+  function cancel() {
+    if (sending) return
+    container.replaceChildren()
+    delete article.dataset.edit
+    tab.textContent = t('Summary','結算')
+    body.scrollTop = top
+    trigger.focus({preventScroll:true})
+  }
+  const form = openHandEditor({container,room,t,winner,report,save:request,cancel})
+  const draft = report && reports[winner]?.awards
+  if (previous || draft) {
+    for (const input of form.querySelectorAll('[data-key]')) {
+      const value = previous ? previous.querySelector('#'+input.id).value : String(draft[input.dataset.key] ?? 0)
+      if (input.value === value) continue
+      input.value = value
+      input.dispatchEvent(new Event('input',{bubbles:true}))
+    }
+  }
+  if (previous) {
+    if (form.elements.apply) form.elements.apply.checked = !!previous.elements.apply?.checked
+    const search = form.querySelector('[type=search]')
+    search.value = previous.querySelector('[type=search]').value
+    search.oninput()
+    form.querySelector('.fan-list').scrollTop = previous.querySelector('.fan-list').scrollTop
+  }
+  body.scrollTop = Math.max(0,container.offsetTop + container.offsetHeight - body.clientHeight)
+  if (!previous) {
+    form.tabIndex = -1
+    form.focus({preventScroll:true})
+  }
+}
+
+function render(keepEditor = true) {
   resetHandInput()
   clearTimeout(rollTimer)
   const exchange = room?.game?.exchange
-  rolling = rollStartedAt !== undefined && exchange && !exchange.selected &&
+  rolling = rollStartedAt !== undefined && exchange?.ready && exchange.round !== 2 && !exchange.selected &&
     !matchMedia('(prefers-reduced-motion: reduce)').matches &&
     diceRoll(exchange,performance.now()-rollStartedAt)
   if (rolling) rollTimer = setTimeout(render,Math.ceil(rolling.remaining))
   else rollStartedAt = undefined
   document.body.classList.toggle('playing', !!room?.game)
-  const playing = !!room?.game && !room.game.result
+  const playing = !!room?.game
   if (document.body.classList.contains('at-table') !== playing) {
     document.body.classList.toggle('at-table',playing)
     nav()
   }
+  const old = main.querySelector('.summary-layer')
+  const sameHand = old && room?.game?.result && Number(old.dataset.number) === room.game.number
+  const history = sameHand && old.querySelector('.discard-log:not([hidden])')
+  const editor = sameHand && keepEditor && old.querySelector('.hand-editor')
+  const top = sameHand && (history || old.querySelector('.summary-body')).scrollTop
+  if (!sameHand) reports = {}
   main.innerHTML = !room ? home() : room.game ? table() : lobby()
+  if (sameHand) {
+    if (editor) editHand(Number(editor.dataset.seat),editor.closest('article').dataset.edit === 'report',editor)
+    if (history) showHistory(true)
+    if (old.hidden) showTable(true)
+    if (keepEditor) main.querySelector(history ? '.discard-log' : '.summary-body').scrollTop = top
+  }
 }
 
 function errorText(error) {
@@ -520,6 +640,7 @@ function errorText(error) {
     full: t('This room is full.','房間已滿。'),
     name: t('Enter a valid nickname.','請輸入有效的暱稱。'),
     duplicate: t('That nickname is taken.','此暱稱已被使用。'),
+    unchanged: t('Change at least one automatic fan count.','請更正至少一項自動計番次數。'),
     stale: t('The table changed. Please try again.','牌局已更新，請再試。'),
   })[error] || t('Connection problem. Please try again.','連線出現問題，請再試。')
 }
@@ -554,7 +675,8 @@ async function request(action, extra = {}) {
     pendingRead = undefined
     sending = true
   }
-  const submit = !polling && dialog.querySelector('[type=submit]')
+  const form = dialog.open ? dialog : main.querySelector('.hand-editor')
+  const submit = !polling && form?.querySelector('[type=submit]')
   if (submit) submit.disabled = true
   const g = room?.game
   let delay
@@ -572,7 +694,7 @@ async function request(action, extra = {}) {
     }
     if (data.error === 'busy') throw new Error()
     if (data.error) {
-      const output = dialog.querySelector('.error')
+      const output = form?.querySelector('.error')
       if (output) output.textContent = errorText(data.error)
       else notify(errorText(data.error))
       return
@@ -588,7 +710,11 @@ async function request(action, extra = {}) {
       history.replaceState(null,'','/?room=' + data.code)
       dialog.close()
     }
-    if (room?.version === data.version) return
+    if (room?.version === data.version && !data.report) return
+    if (data.report?.draft) {
+      reports[extra.winner] = {draft:data.report.draft,awards:extra.awards}
+      delete data.report
+    }
     // Allow an existing table on the previous server version to finish its game.
     if (data.game) data.game.dingOptions ??= []
     if (action === 'settings' || action === 'review') {
@@ -600,7 +726,7 @@ async function request(action, extra = {}) {
     if (dialog.querySelector('.scores') && (!data.game || data.game.result)) dialog.close()
     if (!data.game?.dingOptions.length || data.game.number !== g?.number || data.game.move !== g?.move) choosingDing = false
     const exchange = data.game?.exchange
-    if (!exchange || data.game.number !== g?.number || exchange.selected || exchange.stacks) exchangeSlots.clear()
+    if (!exchange?.ready || exchange.selected || data.game.number !== g?.number || data.game.move !== g?.move) exchangeSlots.clear()
     if (data.game?.number !== g?.number || data.game?.move !== g?.move) {
       stackPicks = exchange?.stacks?.map(stack => stack.count === 1 ? 0 : null) ?? []
     }
@@ -610,20 +736,21 @@ async function request(action, extra = {}) {
     }
     // A first read restores an existing seat. Only animate a new exchange.
     if (room && exchange?.ready && (!g?.exchange || data.game.number !== g.number)) rollStartedAt = performance.now()
-    if (!data.game?.exchanged || data.game.result) showExchange = false
+    if (!data.game?.exchanged || exchange || data.game.result || g?.exchange?.deciding) showExchange = false
     else if (g?.exchange || (data.game.number !== g?.number && data.game.exchanged.opening)) showExchange = true
     const potChanged = room?.score?.ledger.jackpot !== data.score?.ledger.jackpot
     room = data
     if (potChanged) nav()
-    render()
+    render(polling)
     const scores = dialog.open && dialog.querySelector('.scores')
     if (scores && (potChanged || (g?.exchange && data.game.exchanged))) {
       scores.outerHTML = scoreboard(scores.querySelector('.exchange-history')?.open)
     }
     if (action === 'bot' && room.game?.result) main.querySelector('.bot-settings').open = true
-    if (action === 'review' || action === 'score') {
-      const details = main.querySelector(`.breakdown[data-seat="${extra.winner}"]`)
-      if (details) details.open = true
+    if (['review','score','report'].includes(action)) {
+      const article = main.querySelector(`[data-winner="${extra.winner}"]`)
+      const target = action === 'report' ? article?.querySelector('.report-controls') : article
+      target?.scrollIntoView({block:action === 'report' ? 'center' : 'start'})
     }
     if (sound) playCues(tableCues(g, room.game, room.seat))
   } catch {
@@ -632,7 +759,7 @@ async function request(action, extra = {}) {
       if (!offline) notify(t('Connection lost. Reconnecting…','連線中斷，正在重新連線…'))
       offline = true
     } else {
-      const output = dialog.querySelector('.error')
+      const output = form?.querySelector('.error')
       if (output) output.textContent = errorText()
       else notify(errorText())
     }
@@ -667,7 +794,7 @@ main.addEventListener('input', e => {
     if (form === e.target.form) continue
     for (const field of form.elements) field.disabled = changed
   }
-  for (const btn of main.querySelectorAll('.next-hand button, [data-action=review], [data-action=settings], .bot-level')) btn.disabled = changed
+  for (const btn of main.querySelectorAll('.next-hand button, [data-action=review], [data-action=report], [data-action=settings], .bot-level')) btn.disabled = changed
 })
 
 main.addEventListener('submit', e => {
@@ -736,6 +863,9 @@ document.addEventListener('click', e => {
     case 'collect':
       request('collect',{indices:stackPicks})
       break
+    case 'repeat-exchange': case 'finish-exchange':
+      request('exchangeDecision',{again:action === 'repeat-exchange'})
+      break
     case 'exchange':
       if (room?.game?.exchange?.count === exchangeSlots.size) request('exchange',{indices:[...exchangeSlots]})
       break
@@ -759,9 +889,16 @@ document.addEventListener('click', e => {
       render()
       break
     case 'rules': rules(); break
-    case 'settings': case 'review':
+    case 'table': showTable(true); break
+    case 'summary': showTable(false); break
+    case 'history': showHistory(true); break
+    case 'breakdown': showHistory(false); break
+    case 'review': case 'report':
+      if (!sending) editHand(index,action === 'report')
+      break
+    case 'settings':
       dialog.close()
-      openEditor({ dialog, modal, room, t, review: action === 'review', winner:index, save: request })
+      openEditor({dialog,modal,room,t,save:request})
       break
     case 'ledger': modal(t('Table points','枱面分數'),scoreboard()); break
     case 'settle':

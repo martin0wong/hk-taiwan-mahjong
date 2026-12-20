@@ -83,6 +83,58 @@ test('both wins outrank a pung regardless of click order', () => {
   move(g, 1, 'choose', 0)
   assert.deepEqual(g.result, { type: 'win', winner: 1, winners:[1,3], tile:2, from: 0 })
   assert.ok(tableView(g, 3).players[1].hand)
+  assert.deepEqual(tableView(g, 3).discardHistory, [{seat:0,tile:2,ding:false,claim:'win'}])
+})
+
+test('completed hands preserve called tiles and Ding in order without changing the rivers', () => {
+  const g = fixture()
+  g.players[0].hand = [0,1,2,3,4,5,9,10,11,18,19,20,27,27,27,31,32]
+  g.players[1].hand = [32,32,2]
+  g.players[2].hand = [0,1,9]
+  g.players[3].hand = [9,9,9]
+  g.wall = [33]
+  move(g, 0, 'ding', 16)
+  assert.ok(!('discardHistory' in tableView(g, 1)))
+  for (const seat of [1,2,3]) {
+    move(g, seat, 'choose', 0)
+    assert.ok(!('discardHistory' in tableView(g, 0)))
+    move(g, seat, 'discard', 0)
+  }
+  assert.equal(g.result.type, 'draw')
+  assert.deepEqual(g.players.map(p=>p.discards), [[],[],[],[33]])
+  assert.equal(g.players[0].dingIndex, undefined)
+  assert.deepEqual(tableView(g, 2).discardHistory, [
+    {seat:0,tile:32,ding:true,claim:'pung'},
+    {seat:1,tile:2,ding:false,claim:'chow'},
+    {seat:2,tile:9,ding:false,claim:'kong'},
+    {seat:3,tile:33,ding:false},
+  ])
+})
+
+test('a robbed kong leaves the previous discard untouched', () => {
+  const g = fixture()
+  g.players[0].melds = [{type:'pung',tiles:[2,2,2]}]
+  g.players[1].hand = [0,1,9,10,11,12,13,14,15,16,17,18,19,20,30,30]
+  g.players[3].discards = [33]
+  g.discardHistory = [{seat:3,tile:33,ding:false}]
+  g.discardCount = 1
+  move(g, 0, 'choose', 0)
+  move(g, 1, 'choose', 0)
+  assert.ok(g.result.rob)
+  assert.deepEqual(tableView(g, 1).discardHistory, [{seat:3,tile:33,ding:false}])
+})
+
+test('legacy hands can finish without exposing a partial history', () => {
+  const g = fixture()
+  delete g.discardHistory
+  g.discardCount = 6
+  g.wall = []
+  g.players[0].hand = [33]
+  move(g, 0, 'discard', 0)
+  assert.equal(g.result.type, 'draw')
+  assert.ok(!('discardHistory' in tableView(g, 0)))
+  g.discardHistory = [{seat:0,tile:33,ding:false}]
+  assert.ok(!('discardHistory' in tableView(g, 0)))
 })
 
 test('concealed kong hides faces and replacements chain from the tail', () => {

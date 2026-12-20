@@ -5,6 +5,7 @@
   background:radial-gradient(ellipse at center,#1c6b5a,#0b493f 70%,#06352d);
   box-shadow:inset 0 0 70px #06282066;
 }
+html:has(.at-table) {overflow:hidden}
 .playing.at-table {
   container:game / size;--bar:clamp(40px,6.7cqh,62px);
   width:100dvw;height:100dvh;min-height:0;
@@ -25,7 +26,7 @@
 .at-table [data-action=code] {color:#f4d495;font-weight:700;letter-spacing:.1em}
 .pot {color:#ffdf99;background:#6b4a1b70;border:1px solid #deb25e80;padding:2px 7px;border-radius:6px;white-space:nowrap}
 .at-table main {
-  display:block;min-height:0;overflow:clip;
+  display:block;position:relative;isolation:isolate;min-height:0;overflow:clip;
   background:
     url('/weave.svg'),
     radial-gradient(ellipse at 50% 38%,#23836e,#126450 48%,#08463e 75%,#05282a);
@@ -467,21 +468,91 @@
   grid-area:1 / 2 / 3 / 3;gap:4px clamp(2px,1cqw - 7px,8px);padding:0;
 }
 .waits:has(.wait:nth-child(5)) .wait {flex-direction:column;gap:6px;line-height:1}
-.panel.outcome {width:min(94vw,760px);margin:12px auto;padding:24px}
-.outcome h2 {margin-bottom:4px}
+.summary-layer:not([hidden]) {
+  position:absolute;inset:0;z-index:5;background:#021d1c52;
+  display:grid;place-items:center;padding:clamp(4px,2cqh,20px) 10px;
+}
+.panel.outcome {
+  width:min(100%,704px);max-height:100%;min-height:0;
+  display:flex;flex-direction:column;overflow:hidden;padding:6px clamp(14px,2.2cqw,24px) 12px;
+  box-shadow:0 12px 42px #031d2188,inset 0 0 0 5px var(--cream),inset 0 0 0 6px #b88b4740;
+}
+.summary-layer {grid-template: minmax(0,1fr) / minmax(0,1fr)}
+.summary-bar,.next-hand,.points-heading,.report-note,.seat-key {
+  display:flex;gap:12px;align-items:center;justify-content:space-between;
+}
+.summary-bar {border-bottom:1px solid var(--line);padding:5px 0;gap:clamp(10px,2cqw,24px)}
+.summary-bar .plain {color:var(--muted);border-bottom:3px solid transparent}
+.summary-bar [aria-pressed=true] {color:var(--jade);border-color:#b28138}
+.summary-bar .secondary {margin-left:auto;white-space:nowrap}
+.summary-body,.discard-log {
+  position:relative;overflow:auto;overscroll-behavior:contain;padding:12px 8px;scrollbar-width:thin;
+}
+.outcome h2 {margin-bottom:4px;font-size:clamp(23px,3.8cqh,32px)}
 .panel.outcome p {margin-top:4px}
-.outcome > p {text-align:center;overflow-wrap:anywhere}
-.outcome article:has(.breakdown) {border-top:1px solid var(--line);margin-top:12px;padding:12px 0 0}
+.summary-body > p {text-align:center;overflow-wrap:anywhere}
+.outcome article:has(h3) {border-top:1px solid var(--line);margin-top:12px;padding:12px 0 0}
 .outcome article h3 {display:flex;align-items:center;gap:10px;overflow-wrap:anywhere;margin:0}
 .outcome article h3 strong {margin-left:auto;color:var(--jade)}
-.breakdown > summary {text-align:center;color:var(--jade);font-weight:600;font-size:14px;cursor:pointer;padding:6px}
-.outcome .reveal {margin:12px 0}
+.outcome .reveal {margin:14px 0 18px;--w:clamp(18px,min(4.5cqw,4.6cqh),29px)}
+.reveal .winning-tile {margin-left:5px;outline:2px solid #be872d}
 .outcome .scores h3 {margin-top:10px}
 .outcome .scores table {margin-top:8px}
-.next-hand {display:flex;gap:12px;margin-top:14px}
-.next-hand button {flex:1;padding:0 6px;font-size:16px;min-height:46px}
+.next-hand {border-top:1px solid var(--line);padding-top:10px}
+.next-hand button {flex:1;padding:0 6px;font-size:16px;min-height:40px}
 .next-hand button:disabled {opacity:.5;transform:none;box-shadow:none}
-.outcome .leave {margin-top:6px}
+.points-heading {text-align:left;background:#123d34;color:var(--cream);border-radius:9px;padding:8px 12px}
+.points-heading button {color:var(--jade)}
+.points-heading b {font-size:18px}
+.points-heading b + div {font-size:13px;color:#edd4a9}
+.win-flowers {margin-left:6px}
+.report-controls {color:var(--muted);margin:8px 0 12px;font-size:14px}
+.report-controls a {color:var(--jade);font-weight:600;text-underline-offset:3px}
+.report-note {display:grid;grid-template-columns:auto 1fr;gap:6px 12px}
+.report-note button {color:var(--red);border-color:#ba7858;border-radius:8px}
+.report-note small {font-size:12px}
+.report-note [role=status] {grid-column:1/-1;text-align:center}
+.summary-body:has([data-edit]) > :not([data-edit]),[data-edit] :is(.points,.points-heading),
+[data-edit=review] .report-controls,[data-edit=report] .report-note :is(button,[role=status]),
+.outcome:has([data-edit],.discard-log:not([hidden])) .next-hand {display:none}
+[data-edit] .report-note {display:block}
+.panel.outcome:has([data-edit]):not(:has(.discard-log:not([hidden]))) {height:min(100%,720px)}
+.summary-body:has([data-edit]) {flex:1}
+.outcome article[data-edit] {display:flex;flex-direction:column;height:100%;border:none;margin:0;padding:0}
+[data-edit] .reveal {margin:3px 0 5px}
+[data-edit] .report-controls {margin:4px 0}
+[data-edit] .edit-slot {flex:1;min-height:165px}
+.outcome .hand-editor {height:100%;margin:0;grid-template-rows:auto minmax(76px,1fr) auto}
+.outcome .hand-editor .fan-list {height:auto;min-height:0;max-height:none;align-self:stretch}
+.outcome .hand-editor:has(.error:not(:empty)) {grid-template-rows:auto minmax(76px,1fr) auto auto}
+.seat-key {flex-wrap:wrap;justify-content:center;font-size:14px;overflow-wrap:anywhere}
+.seat-key b,.discard-log li b {color:var(--jade);font-family:var(--serif)}
+.discard-log ol {
+  list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(51px,1fr));
+  padding:0;margin:10px 0 0;gap:6px 3px;--w:29px;
+}
+.discard-log li {display:grid;justify-items:center;background:#f2ecd9;border-radius:7px;padding:3px 0;font-size:13px;gap:3px}
+.discard-log .claimed {background:#f7e1b0}
+.discard-log li strong {height:16px;color:var(--red);font-size:11px}
+@container game (max-height:520px) {
+  .panel.outcome {width:min(100%,620px);padding:5px 14px 9px}
+  .summary-bar,.summary-body,.discard-log,.next-hand {padding-block:4px}
+  .summary-bar .plain,.summary-bar .small,.next-hand button {font-size:14px;min-height:30px}
+  .outcome .reveal {margin:6px 0 9px}
+  .points-heading {padding:5px 9px}
+  .points-heading b {font-size:16px}
+  .points-heading .small,.report-note button {min-height:32px}
+  [data-edit] .report-note small span {display:none}
+  [data-edit] .report-note small {display:block;line-height:1.25}
+  .outcome .hand-editor {row-gap:4px}
+  .outcome .hand-editor footer button {min-height:33px}
+  .outcome .hand-editor .fan-row:not([hidden]) {padding-block:3px}
+  .outcome [data-edit] .reveal {--w:min(3.3cqw,18px)}
+  [data-edit] .edit-slot {min-height:156px}
+}
+@container game (max-height:350px) {
+  .outcome article[data-edit] .reveal {display:none}
+}
 dialog h2 {padding:0 24px}
 .reveal {--w:min(6vw,34px);flex-wrap:wrap;row-gap:6px;margin:20px 0}
 .reveal div {padding-right:6px}
@@ -571,11 +642,10 @@ dialog h2 {padding:0 24px}
   .discards .tile,.rail .tile {border-width:0}
 }
 
-/* Keep the whole playing surface in landscape even with phone rotation locked.
-   The lobby and results follow the device. Native dialogs use the top layer
+/* Keep the table and summary in landscape even with phone rotation locked.
+   The lobby follows the device. Native dialogs use the top layer
    so they need the same rotation independently of the table. */
 @media (orientation:portrait) and (max-width:680px) and (any-pointer:coarse) {
-  html:has(.at-table) {overflow:hidden}
   .playing.at-table {
     position:fixed;left:0;top:0;width:100dvh;height:100dvw;
     transform-origin:top left;transform:translateX(100dvw) rotate(90deg);
