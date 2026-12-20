@@ -54,6 +54,93 @@ test('exposed runs use the lower tier only for participating combinations', () =
 })
 
 const chow = start => ({type:'chow',tiles:[start,start+1,start+2]})
+const pung = t => ({type:'pung',tiles:[t,t,t]})
+
+test('缺五 excludes honors in the hand or melds and leaves 絕絕 independently adjustable', () => {
+  // #10 South wins on the last 1p, with the other three in an exposed pung.
+  const g = won([10,11,20,20,23,24,25,9],[pung(9),pung(29),pung(33)])
+  g.dealer = 3
+  g.players[0].ding = true
+  g.players[0].flowers = [37]
+  const counts = automatic(g)
+  assert.equal(counts.noFive,undefined)
+  assert.equal(counts.last,1)
+  assert.equal(score(undefined,g).points.fan,19)
+  g.corrections = {0:{awards:{...counts,last:0}}}
+  assert.equal(score(undefined,g).points.fan,14)
+  assert.deepEqual(automatic(g),counts)
+
+  const numbered = won([6,7,8,9,10,11,18,19,20,24,25,26,1,1],[chow(0)])
+  assert.equal(automatic(numbered).noFive,1)
+  numbered.players[0].melds = [chow(3)]
+  assert.equal(automatic(numbered).noFive,undefined)
+  numbered.players[0].melds = [chow(0)]
+  numbered.players[0].hand.splice(-2,2,27,27)
+  numbered.missingWithHonors = true
+  assert.equal(automatic(numbered).noFive,undefined)
+})
+
+test('a concealed Ding self-draw pays for the draw once and 清龍 absorbs 老少上 in its suit', () => {
+  // #13 North draws 9p. The 456 in each suit also earns 三相逢.
+  const g = won([3,4,5,9,10,11,12,13,14,15,16,21,22,23,30,30,17])
+  g.result.from = 0
+  g.dealer = 1
+  g.players[0].flowers = [39,34,36,38,40]
+  g.players[0].ding = true
+  g.players[0].discards = [0,8,1,33,27,20,13,33]
+  assert.deepEqual(automatic(g),{flower:5,closedSelf:1,ding:1,straight_1:1,meet3_1:1,flat:1})
+  assert.equal(score(undefined,g).points.fan,65)
+  g.overrides = {dingSelf:100,ends_1:100,ding:3,closedSelf:7}
+  assert.equal(score(undefined,g).points.fan,60)
+
+  // #16 The discarded 9p can complete the pair, keeping both runs closed.
+  const pair = won([5,6,7,9,10,11,12,13,14,15,16,17,17,24,25,26,17])
+  const a = automatic(pair)
+  assert.equal(a.straight_1,1)
+  assert.equal(a.meet2_1,1)
+  assert.equal(a.ends_1,undefined)
+  assert.equal(a.ends_0,undefined)
+  const separate = won([0,1,2,3,4,5,6,7,8,9,10,11,15,16,17,28,28])
+  assert.equal(automatic(separate).ends_1,1)
+})
+
+test('a winning discard opens its chow for 明暗 scoring and preserves 門前清', () => {
+  // #15 456p twice, with the second 6p discarded by another player.
+  const g = won([12,12,13,13,14,21,21,21,23,23,23,25,25,25,32,32,14])
+  const counts = automatic(g)
+  assert.equal(counts.same2_0,1)
+  assert.equal(counts.same2_1,undefined)
+  assert.equal(counts.closed,1)
+  assert.equal(counts.hidden3,1)
+  g.result.from = 0
+  assert.equal(automatic(g).same2_1,1)
+
+  // #14 and #21 complete 789 on a discard.
+  const ends = won([9,10,11,12,12,15,17,20,21,22,16],[pung(24),pung(4)])
+  assert.equal(automatic(ends).ends_0,1)
+  const mixed = won([2,3,3,4,4,5,9,10,11,24,26,30,30,25],[pung(33)])
+  assert.equal(automatic(mixed).mixedStraight_0,1)
+  const fourCalls = won([0,1,30,30,2],[chow(9),chow(18),pung(7),pung(16)])
+  assert.equal(automatic(fourCalls).allOpen,undefined)
+  assert.equal(automatic(fourCalls).meet3_0,1)
+})
+
+test('相逢 counts each physical pair and prices its own open or closed tier', () => {
+  // #18 123m twice × 123p plus 567m × 567s. Only one 123m needs the discard.
+  const g = won([0,0,1,2,2,4,5,6,7,7,9,10,11,22,23,24,1])
+  g.players[0].ding = true
+  g.players[0].flowers = [39,41]
+  const a = automatic(g)
+  assert.equal(a.same2_0,1)
+  assert.equal(a.meet2_0,1)
+  assert.equal(a.meet2_1,2)
+  assert.equal(score(undefined,g).points.fan,40)
+  // #20 The discarded 3s completes the common chow for both matches.
+  const b = automatic(won([5,5,11,11,12,12,13,13,21,22,31,31,31,20],[pung(33)]))
+  assert.equal(b.same2_1,1)
+  assert.equal(b.meet2_0,2)
+  assert.equal(b.meet2_1,undefined)
+})
 
 test('缺一門 requires exactly two numbered suits and excludes honors unless enabled', () => {
   // 456m 555p 白白白 | 123m 66m 北北北

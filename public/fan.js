@@ -19,7 +19,7 @@ export const groups = [
     ['closedSelf','門前清自摸','Concealed self-draw',10],
     ['ding','聽牌','Ding',5],
     ['first','一發','One shot',5],
-    ['offDing','食聽牌','Win off Ding',5],
+    ['offDing','食聽牌','Win on Ding declaration',5],
     ['dingSelf','聽牌自摸','Ding self-draw',10],
   ]],
   ['特殊','Events',[
@@ -43,7 +43,7 @@ export const groups = [
     ['human','人糊','Human win',80],
   ]],
   ['數字','Numbers',[
-    ['noFive','缺五','No fives',5],
+    ['noFive','缺五','No fives or honors',5],
     ['simple','斷么九','All simples',5],
     ['four1','四歸一','Four in one',[5,10]],
     ['four2','四歸二','Four split',[10,20]],

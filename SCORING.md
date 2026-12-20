@@ -24,7 +24,7 @@
 | 門前清自摸 | Concealed self-draw | 10 |
 | 聽牌 | Ding | 5 |
 | 一發 | One shot | 5 |
-| 食聽牌 | Win off Ding | 5 |
+| 食聽牌 | Win on Ding declaration | 5 |
 | 聽牌自摸 | Ding self-draw | 10 |
 
 ## 特殊 · Events
@@ -54,7 +54,7 @@
 
 | 項目 | English | 預設番數 |
 | --- | --- | --- |
-| 缺五 | No fives | 5 |
+| 缺五 | No fives or honors | 5 |
 | 斷么九 | All simples | 5 |
 | 四歸一 | Four in one | 明 5 ／ 暗 10 |
 | 四歸二 | Four split | 明 10 ／ 暗 20 |
