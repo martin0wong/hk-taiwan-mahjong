@@ -179,7 +179,7 @@ test('聽牌自摸 pays only the combined award even when the host customizes it
   assert.equal(automatic(g).dingSelf,undefined)
 })
 
-test('三色三步高 steps by one, while 一色三步高 can still step by two', () => {
+test('all 步高 patterns require consecutive starts and only the longest size scores per family', () => {
   // 234s 456m 567m | 234p 66p 78p + 6p
   const g = won([10,11,12,14,14,15,16,14],[chow(19),chow(3),chow(4)])
   g.players[0].flowers = [36,41]
@@ -190,10 +190,40 @@ test('三色三步高 steps by one, while 一色三步高 can still step by two'
   g.players[0].melds[0] = chow(20)
   g.players[0].melds[2] = chow(6)
   assert.equal(automatic(g).mixed3_0,1)
-  const pure = won([27,27],[chow(0),chow(2),chow(4),chow(9),chow(18)])
-  assert.equal(automatic(pure).pure3_0,1)
-  const four = won([27,27],[chow(0),chow(11),chow(22),chow(6),chow(9)])
-  assert.equal(automatic(four).mixed4_0,1)
+  for (const [family,starts] of [['pure',[0,2,4,6]],['mixed',[0,11,22,6]]]) {
+    const gaps = won([27,27],[...starts.map(chow),pung(31)])
+    assert.equal(automatic(gaps)[family+'4_0'],undefined)
+    const consecutive = family === 'pure' ? [0,1,2,3,4] : [0,10,20,3,13]
+    for (const n of [3,4,5]) {
+      const melds = [...consecutive.slice(0,n).map(chow),...[31,32].slice(0,5-n).map(pung)]
+      const counts = automatic(won([27,27],melds))
+      for (const size of [3,4,5]) assert.equal(counts[family+size+'_0'],size === n ? 1 : undefined)
+    }
+  }
+})
+
+test('234, 456 and 678 in one suit do not earn 一色三步高', () => {
+  // #26 South wins on 8s with an exposed 456s.
+  const g = won([5,6,7,19,20,21,23,24,32,32,25],[pung(33),chow(21)])
+  g.dealer = 3
+  g.players[0].flowers = [41,37]
+  g.players[0].ding = true
+  assert.deepEqual(automatic(g),{flower:2,dragon:1,ding:1,meet2_0:1})
+  assert.equal(score(undefined,g).points.fan,12)
+})
+
+test('each physical 三色三步高 combination scores at its own tier', () => {
+  // #27 Each 123m can match the same 234s and 345p.
+  const g = won([0,1,1,2,2,5,6,7,11,12,13,19,20,21,32,32,0])
+  g.players[0].flowers = [38]
+  g.players[0].ding = true
+  g.result.from = 0
+  assert.deepEqual(automatic(g),{ownFlower:1,closedSelf:1,ding:1,same2_1:1,flat:1,mixed3_1:2})
+  assert.equal(score(undefined,g).points.fan,52)
+  g.result.from = 1
+  const counts = automatic(g)
+  assert.equal(counts.mixed3_0,1)
+  assert.equal(counts.mixed3_1,1)
 })
 
 test('十六不搭 excludes 七門齊 for both wait tiers without changing ordinary hands', () => {
