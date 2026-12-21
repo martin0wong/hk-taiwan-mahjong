@@ -10,11 +10,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.event.pull_request.head.sha || github.sha }}
+  group: checks-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   verify:
+    name: ${{ github.event_name == 'pull_request' && 'Verify merge' || 'Verify branch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
