@@ -138,7 +138,7 @@ After Ding, the table automatically discards non-winning draws, including ordina
 - **相逢** counts each matching pair of chows across two suits. For example, two 123萬 and one 123筒 give two matches. If the discard completes one 123萬, one match scores 明 and the other 暗. Three matching suits score **三相逢**.
 - **清龍** uses 123、456、789 of one suit. Those same 123 and 789 cannot also score **老少上**.
 - **十六不搭** excludes **七門齊** for both ordinary and wide waits. Individual flowers still score.
-- **三色三步高** needs three suits with runs starting one rank apart, such as 234索、345萬、456筒. 一色三步高 still permits two-rank steps.
+- All **步高** patterns require consecutive starting ranks. For example, 234索、345萬、456筒 qualifies for 三色三步高. Within each of 一色 and 三色, count every distinct combination at the longest qualifying length. Two 123萬 chows with 234索 and 345筒 give two 三色三步高, each scored as 明 or 暗 according to the chows it uses.
 
 The [default fan table](SCORING.md) lists 109 scoring entries in Chinese and English, with 160 individually editable values. In the lobby or between hands, the host can open **Scoring table · Advanced**, turn on **Custom values**, search by Chinese or English name and save changes. Zero is allowed. Switching off custom scoring keeps the edits available. **Reset defaults** followed by **Save** removes them. Settings apply to the whole room starting with the next deal.
 
