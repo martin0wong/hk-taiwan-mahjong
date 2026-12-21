@@ -109,7 +109,7 @@ The speaker button mutes the game on this device. After a refresh, tap the page 
 
 ## Hosting and branch checks
 
-GitHub Actions checks branches and pull requests without deploying them. Workers Builds publishes reviewed changes from `main` to Cloudflare. See the [deployment guide](cloudflare/README.md) for the build settings, Upstash storage and rollback steps. The Worker omits Vercel Speed Insights.
+GitHub Actions checks branches and pull requests without deploying them. Workers Builds publishes reviewed changes from `main` to Cloudflare. See the [deployment guide](cloudflare/README.md) for the build settings, Upstash storage and rollback steps.
 
 ## Scope
 
@@ -169,6 +169,6 @@ The [report builder](lib/report.js) includes the selected winning hand, public c
 - `lib/bots.js` chooses moves from a filtered table view, the current ledger and the room's fan prices.
 - `public/fan.js` supplies the shared catalog. `lib/hands.js` enumerates legal shapes, `lib/patterns.js` selects awards and `lib/score.js` computes settled totals and outstanding pulls.
 - `lib/store.js` conditionally writes each room to memory or Redis.
-- `cloudflare/worker.js` handles the production room API. `api/room.js` serves the same commands on Node.
+- `cloudflare/worker.js` handles the production room API. `server.js` serves the same commands and static files locally on Node.
 - `public/` contains the web app and local artwork.
 - `test/game.test.js` checks hand logic, tile conservation and four-player HTTP play.

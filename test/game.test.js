@@ -218,11 +218,29 @@ test('adding a fourth tile to a pung allows a replacement win', () => {
   assert.deepEqual(g.result, { type:'win', winner:0, from:0 })
 })
 
-test('four HTTP clients join, play a complete hand, refresh, redeal and leave', async t => {
+async function localRoomUrl(t) {
   const s = server().listen(0, '127.0.0.1')
   await new Promise(resolve => s.once('listening', resolve))
   t.after(() => s.close())
-  const call = async body => (await fetch(`http://127.0.0.1:${s.address().port}/api/room`, {
+  return `http://127.0.0.1:${s.address().port}/api/room`
+}
+
+test('the local room API rejects non-POST, malformed and oversized requests', async t => {
+  const url = await localRoomUrl(t)
+  const get = await fetch(url)
+  assert.equal(get.status, 405)
+  assert.equal(get.headers.get('allow'), 'POST')
+  for (const body of ['{', JSON.stringify({ action: 'create', name: 'Lee', padding: '東'.repeat(1400) })]) {
+    const res = await fetch(url, { method: 'POST', body })
+    assert.equal(res.status, 400)
+    assert.equal(res.headers.get('cache-control'), 'private, no-store')
+    assert.deepEqual(await res.json(), { error: 'invalid' })
+  }
+})
+
+test('four HTTP clients join, play a complete hand, refresh, redeal and leave', async t => {
+  const url = await localRoomUrl(t)
+  const call = async body => (await fetch(url, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   })).json()
   const host = await call({ action: 'create', name: 'Lee' })

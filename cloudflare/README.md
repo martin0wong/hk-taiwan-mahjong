@@ -18,15 +18,13 @@ The existing `hk-taiwan-mahjong` Worker serves the game and `POST /api/room` on 
 | Preview builds | Off |
 | Watch paths | All, including `lib/` and `public/` |
 
-## First cutover
+## Production
 
-1. Merge the hosting PR. In **Settings → Builds → Branch control**, select `main` and leave previews off. Keep the commands above. Confirm the active Worker version contains the merged code. If needed, trigger a build for `main`.
-2. Retain the existing runtime secrets `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. These are the writable [Upstash REST connection](https://upstash.com/docs/redis/features/restapi). The Worker uses the same `room:` keys, atomic writes and six-hour expiry as the previous host. Old `staging:room:` entries expire separately.
-3. Save the current game DNS record and proxy setting for rollback. In **Settings → Domains & Routes → Add → Custom Domain**, attach only `game.martin0wong.com`. If the game hostname has a conflicting CNAME, remove only that record immediately before adding the custom domain. [Cloudflare manages the new record and certificate](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/). Leave all other hostnames unchanged.
-4. Verify HTTPS and the `X-Game-Host: cloudflare` response header on both the homepage and `GET /api/room`. The API responds to GET with 405 and `Allow: POST`. Keeping the same hostname preserves same-tab seat tokens.
-5. Once the site is serving from Cloudflare, disconnect Vercel Git deployments for the game if you want to stop duplicate builds. **Keep the Vercel-provisioned Upstash integration active.** [Removing a native integration can delete its data](https://vercel.com/docs/integrations/install-an-integration/product-integration).
+The Worker serves [public/](../public/) directly. The dashboard manages the [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) `game.martin0wong.com`. To check routing, look for `X-Game-Host: cloudflare` on the homepage and on `GET /api/room`. The homepage should return 200 and the API should return 405 with `Allow: POST`.
 
-For rollback, keep Vercel’s game domain configured, detach the Worker custom domain and restore the saved game DNS record and proxy setting. Never clear the shared database.
+Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` as Worker runtime secrets for the same [Upstash database](https://upstash.com/docs/redis/features/restapi). The token needs write access. Production rooms use `room:` keys and expire six hours after their last successful write. Switching databases would make active rooms unavailable.
+
+To roll back a code change, revert it in a pull request against `main`. After review and merge, Workers Builds redeploys the game. Keep the custom domain and database settings in place.
 
 ## Diagnostics and local development
 

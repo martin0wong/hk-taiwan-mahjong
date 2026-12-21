@@ -37,8 +37,7 @@ export default {
     if (!UPSTASH_REDIS_REST_URL?.startsWith('https://') || !UPSTASH_REDIS_REST_TOKEN) {
       return Response.json({error:'storage_unconfigured'}, {status:503, headers})
     }
-    // Keep the same keys as the Node handler so existing seat tokens survive cutover.
-    const store = createStore({UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN}, local ? 'dev:room:' : 'room:')
+    const store = createStore(env, local ? 'dev:room:' : 'room:')
     // Per-request REST round trips, including any retries. No commands or keys in logs.
     let storageMs = 0
     let calls = 0

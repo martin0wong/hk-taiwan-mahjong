@@ -40,12 +40,12 @@ test('the live build serves the game, validates POST bodies and fails closed wit
   for (const entry of Object.values(config.env)) assert.equal(entry.type, 'secret')
   const send = runWorker(t, {}, () => assert.fail('unexpected network request'))
   const home = await send('/?room=ABC123')
+  assert.equal(home.status, 200)
   assert.equal(home.headers.get('x-robots-tag'), null)
   assert.equal(home.headers.get('x-game-host'), 'cloudflare')
   const html = await home.text()
-  assert.doesNotMatch(html, /\[Staging\]/)
+  assert.equal(html, await readFile(new URL('../public/index.html', import.meta.url), 'utf8'))
   assert.match(html, /src="\/app.js"/)
-  assert.doesNotMatch(html, /_vercel/)
   assert.equal((await send('/app.js')).status, 200)
   assert.equal((await send('/lib/store.js')).status, 404)
   const wrongMethod = await send('/api/room')
@@ -96,8 +96,8 @@ test('local development cannot access production keys', async t => {
   assert.deepEqual(await response.json(), {error:'missing'})
 })
 
-test('four seats use production key format with simulated Upstash and ignore old staging rooms', async t => {
-  const rooms = new Map([['staging:room:ABC234', 'old staging room']])
+test('four seats use production keys with simulated Upstash and ignore local rooms', async t => {
+  const rooms = new Map([['dev:room:ABC234', 'local room']])
   let fail = false
   const send = runWorker(t, bindings, async request => {
     assert.equal(request.url, endpoint)
@@ -153,6 +153,6 @@ test('four seats use production key format with simulated Upstash and ignore old
   assert.equal(view.game.players[0].discards.length, 1)
   assert.equal(view.game.players[0].hand, null)
   assert.equal(view.game.players[1].hand.length, view.game.players[1].count)
-  assert.equal(rooms.get('staging:room:ABC234'), 'old staging room')
+  assert.equal(rooms.get('dev:room:ABC234'), 'local room')
   assert.equal(rooms.size, 2)
 })
