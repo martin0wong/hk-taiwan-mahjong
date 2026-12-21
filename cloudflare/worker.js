@@ -2,7 +2,7 @@ import { command } from '../lib/rooms.js'
 import { createStore } from '../lib/store.js'
 
 const maxBody = 4096
-const headers = { 'Cache-Control':'private, no-store' }
+const headers = { 'Cache-Control':'private, no-store', 'X-Game-Host':'cloudflare' }
 
 async function readInput(request) {
   if (!request.body || Number(request.headers.get('content-length')) > maxBody) throw new Error()
@@ -17,7 +17,11 @@ async function readInput(request) {
 
 export default {
   async fetch(request, env) {
-    if (new URL(request.url).pathname !== '/api/room') return new Response(null, {status:404})
+    const { hostname, pathname } = new URL(request.url)
+    const local = ['localhost','127.0.0.1','[::1]'].includes(hostname)
+    if (pathname !== '/api/room' || (!local && hostname !== 'game.martin0wong.com')) {
+      return new Response(null, {status:404})
+    }
     if (request.method !== 'POST') {
       return Response.json({}, {status:405, headers:{...headers, Allow:'POST'}})
     }
@@ -28,12 +32,13 @@ export default {
       return Response.json({error:'invalid'}, {status:400, headers})
     }
 
-    // A Worker must never start isolated in-memory rooms or use production keys.
+    // Never start isolated in-memory rooms on a Worker.
     const { UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN } = env
     if (!UPSTASH_REDIS_REST_URL?.startsWith('https://') || !UPSTASH_REDIS_REST_TOKEN) {
       return Response.json({error:'storage_unconfigured'}, {status:503, headers})
     }
-    const store = createStore({UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN}, 'staging:room:')
+    // Keep the same keys as the Node handler so existing seat tokens survive cutover.
+    const store = createStore({UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN}, local ? 'dev:room:' : 'room:')
     // Per-request REST round trips, including any retries. No commands or keys in logs.
     let storageMs = 0
     let calls = 0

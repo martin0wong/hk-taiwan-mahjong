@@ -4,7 +4,7 @@ A private browser table for Hong Kong–style Taiwanese mahjong. Play solo again
 
 ## Run locally
 
-Use Node.js 26 to match Vercel. The local Node server and game tests need no dependencies. The optional [Cloudflare staging Worker](cloudflare/README.md) has a separate toolchain.
+Use Node.js 26. The local Node server and game tests need no packages. The [Cloudflare Worker](cloudflare/README.md) has its own build tools.
 
 ```sh
 npm start
@@ -107,9 +107,9 @@ The speaker button mutes the game on this device. After a refresh, tap the page 
 
 [`table.mp3`](public/table.mp3) contains a synthesized tile click, seven calls generated offline with the [Canto-TTS Nano default voice](https://huggingface.co/typangaa/canto-tts-nano), and a turn chime. [`sounds.js`](public/sounds.js) plays individual clips locally. No voice service or microphone is needed.
 
-## Vercel Speed Insights
+## Hosting and branch checks
 
-The Vercel site loads [Speed Insights](https://vercel.com/docs/speed-insights/quickstart) on HTTPS. The local HTTP server and Cloudflare staging build skip it.
+GitHub Actions checks branches and pull requests without deploying them. Workers Builds publishes reviewed changes from `main` to Cloudflare. See the [deployment guide](cloudflare/README.md) for the build settings, Upstash storage and rollback steps. The Worker omits Vercel Speed Insights.
 
 ## Scope
 
@@ -169,6 +169,6 @@ The [report builder](lib/report.js) includes the selected winning hand, public c
 - `lib/bots.js` chooses moves from a filtered table view, the current ledger and the room's fan prices.
 - `public/fan.js` supplies the shared catalog. `lib/hands.js` enumerates legal shapes, `lib/patterns.js` selects awards and `lib/score.js` computes settled totals and outstanding pulls.
 - `lib/store.js` conditionally writes each room to memory or Redis.
-- `api/room.js` is the browser's single JSON endpoint.
+- `cloudflare/worker.js` handles the production room API. `api/room.js` serves the same commands on Node.
 - `public/` contains the web app and local artwork.
 - `test/game.test.js` checks hand logic, tile conservation and four-player HTTP play.

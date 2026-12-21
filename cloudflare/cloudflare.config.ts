@@ -2,11 +2,13 @@ import { bindings, defineConfig } from 'cf/config'
 
 export default defineConfig({
   worker: {
+    // Existing service ID. Keep the Git connection and encrypted Upstash bindings.
     name: 'hk-taiwan-mahjong-staging',
     entrypoint: './worker.js',
     compatibilityDate: '2026-12-16',
     compatibilityFlags: ['nodejs_compat'],
-    workersDev: true,
+    // The custom domain is managed in the dashboard.
+    workersDev: false,
     previewUrls: false,
     assets: { runWorkerFirst: ['/api/*'] },
     env: {
