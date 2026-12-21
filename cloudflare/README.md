@@ -36,6 +36,8 @@ Keep the Vercel integration connected. Both sites use the **same database**, sha
    The [production branch setting](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/) controls this staging Worker alone. After merge, change it to `main` if staging should track reviewed commits. Keep previews off so unreviewed branches never deploy with the shared database credentials.
 5. Run a build for the selected commit. Subsequent pushes on the selected branch trigger automatic builds. The build runs the local `cf` CLI with the Wrangler bundler, then exercises the output in workerd against a simulated Redis service. The deploy command uploads that tested output. The CLI dependencies live in this directory only.
 
+If a fresh Hello World Worker reports a configuration conflict, compare the deployment log with [cloudflare.config.ts](cloudflare.config.ts). Confirm the target is the staging Worker, the changes are expected, the two secrets remain in place and there is no traffic split to preserve. For that initial import only, use `npm run deploy -- --force` as the deploy command. Immediately restore `npm run deploy` after it succeeds. [Cloudflare’s force option](https://developers.cloudflare.com/cf/projects/) replaces the remote configuration and any active traffic split.
+
 ## Check a deployment
 
 For a public staging URL, run the optional live check from the repository root. Replace the placeholder with the Worker subdomain. The check requires a staging homepage and API before making writes. It creates one room, joins three guests, starts a hand, discards, restores each seat and leaves. It uses real staging quota. For an Access-protected Worker, use the browser check below.
