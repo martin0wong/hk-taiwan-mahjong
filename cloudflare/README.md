@@ -38,6 +38,12 @@ Keep the Vercel integration connected. Both sites use the **same database**, sha
 
 ## Check a deployment
 
+For a public staging URL, run the optional live check from the repository root. Replace the placeholder with the Worker subdomain. The check requires a staging homepage and API before making writes. It creates one room, joins three guests, starts a hand, discards, restores each seat and leaves. It uses real staging quota. For an Access-protected Worker, use the browser check below.
+
+```sh
+node cloudflare/smoke.mjs https://hk-taiwan-mahjong-staging.<subdomain>.workers.dev
+```
+
 Open the Worker URL and verify the staging title. Create a room, join from another device, fill the other seats with bots and start. Discard, refresh the same tab and confirm the seat and discard survive. Verify that staging writes use only the `staging:room:` prefix. Never clear the shared database to reset a test.
 
 For a failed request, note its UTC time, status and `cf-ray` response header. The `upstash` value in `Server-Timing` measures cumulative Worker-to-Upstash round trips in milliseconds, including retries. Compare it with browser network duration. Inspect **Workers → Observability** for `room_error` events and sampled traces. Share no request bodies, credentials or room links.
@@ -61,4 +67,4 @@ npm --prefix cloudflare test
 npm --prefix cloudflare run deploy -- --dry-run
 ```
 
-For an interactive local Worker, run `npm --prefix cloudflare run dev`. The homepage works without secrets. Real room operations require the two runtime values in an ignored `cloudflare/.dev.vars` file, one `NAME=value` per line. This mode uses the same staging keys and quotas as the deployed Worker when given the same credentials. The automated tests always intercept outbound traffic.
+For an interactive local Worker, run `npm --prefix cloudflare run dev`. The homepage works without secrets. Real room operations require the two runtime values in an ignored `cloudflare/.dev.vars` file, one `NAME=value` per line. This mode uses the same staging keys and quotas as the deployed Worker when given the same credentials. The build tests intercept outbound traffic. The optional live check runs separately.
