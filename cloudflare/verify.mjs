@@ -32,7 +32,7 @@ function runWorker(t, secrets, outboundService) {
 }
 
 test('the live build serves the game, validates POST bodies and fails closed without secrets', async t => {
-  assert.equal(config.name, 'hk-taiwan-mahjong-staging')
+  assert.equal(config.name, 'hk-taiwan-mahjong')
   assert.equal(config.workersDev, false)
   assert.equal(config.previewUrls, false)
   assert.equal(config.domains, undefined)

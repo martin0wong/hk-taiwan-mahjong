@@ -1,6 +1,6 @@
 # Hosting the game on Cloudflare
 
-The existing Worker keeps its original service name `hk-taiwan-mahjong-staging` to preserve its build connection and encrypted secrets. It serves the game and `POST /api/room` on `game.martin0wong.com`. The old `workers.dev` URL and preview URLs are disabled.
+The existing `hk-taiwan-mahjong` Worker serves the game and `POST /api/room` on `game.martin0wong.com`. The old `workers.dev` URL and preview URLs are disabled.
 
 ## How changes ship
 

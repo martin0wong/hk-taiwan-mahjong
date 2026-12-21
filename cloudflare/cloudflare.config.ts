@@ -2,8 +2,8 @@ import { bindings, defineConfig } from 'cf/config'
 
 export default defineConfig({
   worker: {
-    // Existing service ID. Keep the Git connection and encrypted Upstash bindings.
-    name: 'hk-taiwan-mahjong-staging',
+    // Match the existing Worker connected to this repository in Workers Builds.
+    name: 'hk-taiwan-mahjong',
     entrypoint: './worker.js',
     compatibilityDate: '2026-12-16',
     compatibilityFlags: ['nodejs_compat'],

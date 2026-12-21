@@ -1,5 +1,5 @@
 {
-  "name": "hk-taiwan-mahjong-staging",
+  "name": "hk-taiwan-mahjong-worker",
   "private": true,
   "type": "module",
   "scripts": {
