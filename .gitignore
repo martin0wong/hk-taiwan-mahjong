@@ -1,19 +1,14 @@
-# Dependencies and local Vercel state
-node_modules/
-.wrangler/
-.cloudflare/
-.dev.vars
-.dev.vars.*
-.env
-.env.*
-cloudflare/dist/
+# Worker dependencies and generated files
+/cloudflare/node_modules/
+/cloudflare/.cloudflare/
+/cloudflare/.wrangler/
 
-# Editor and operating system files
-.idea/
-*.iml
+# Local credentials
+.dev.vars*
+.env*
 
-# references
-reference/
-
-# Local test runs, browser screenshots and logs
-tmp/
+# Local workspace
+/.idea/
+/*.iml
+/reference/
+/tmp/

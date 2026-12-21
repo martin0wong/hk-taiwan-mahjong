@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node prepare-assets.js && cf dev",
-    "build": "node prepare-assets.js && cf build",
+    "dev": "cf dev",
+    "build": "cf build",
     "test": "npm run build && node --test verify.mjs",
     "deploy": "cf deploy --prebuilt"
   },

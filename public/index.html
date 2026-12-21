@@ -10,17 +10,6 @@
   <link rel="icon" href="/mahjong.svg">
   <link rel="stylesheet" href="/style.css">
   <link rel="preload" as="image" href="/harbour.png">
-  <script>
-    if (location.protocol === 'https:') {
-      window.si ??= (...args) => (window.siq ??= []).push(args)
-      // Keep private room codes out of Speed Insights URLs.
-      window.si('beforeSend', event => ({ ...event, url: event.url.split(/[?#]/, 1)[0] }))
-      const script = document.createElement('script')
-      script.src = '/_vercel/speed-insights/script.js'
-      script.async = true
-      document.head.append(script)
-    }
-  </script>
   <script type="module" src="/app.js"></script>
 </head>
 <body>
