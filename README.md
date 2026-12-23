@@ -90,10 +90,21 @@ Four players in turn discard the same face. The opener sets the base. A **追** 
 | Suited 2–8 | 15 | 30 | 60 | 120 |
 
 - **Four matches** — The opener pays the full amount into the jackpot. If East opens 七萬, South plays a held 七萬 and West and North each discard a freshly drawn 七萬, East deposits **60** (15 × 2 × 2).
-- **Three matches, then a different discard** — The fourth player deposits **5**, even if they held the matching tile. Their discard starts a new chase. Breaking a shorter run costs nothing.
+- **Three matches, then a different discard** — The fourth player deposits the **current stake**, even if they held a matching tile. If East opens 七萬, South follows from hand and West follows with a fresh draw, North pays **30** for breaking the chase. North's different discard starts a new chase. Breaking a shorter run costs nothing.
 - **Interruptions** — A chow, pung or kong breaks the run. Passing keeps it live. Flowers never count, but the ordinary replacement counts as a fresh draw. If the hand ends before the fourth discard, nobody pays for that run.
 
-Open **Points · 拉數** to see deposits and the balance. They settle separately from 拉數. Draws, discard wins (including multiple winners), robbed kongs and flower steals carry the jackpot forward. The next **自摸** collects it all, including any deposits from that hand.
+The payer's balance drops as soon as the fourth discard lands. Draws, discard wins (including multiple winners), robbed kongs and flower steals carry the jackpot forward. The next **自摸** collects it all, including any deposits from that hand.
+
+**暗槓** collects 5 points from each opponent immediately, for 15 total. Flower payments depend on which set that player reveals first. A stolen flower does not trigger another collection. These immediate payments are separate from winning fan and 拉數.
+
+| Sets revealed by the same player | Each opponent pays | Player collects |
+| --- | ---: | ---: |
+| 一台草 (梅蘭菊竹) only | 1 | 3 |
+| 一台花 (春夏秋冬) only | 5 | 15 |
+| 一台草 then 一台花 | 1 then 5 | 18 |
+| 一台花 then 一台草 | 5 then 0 | 15 |
+
+Signed amounts appear next to the paying seats and the recipient or jackpot. Open **Points · 拉數** for the individual transfers, current pool and balances.
 
 See [chase tracking](lib/chase.js), [jackpot settlement](lib/score.js) and [the replay tests](test/chase.test.js). Run `node --test test/chase.test.js` to check all 34 faces and all eight combinations of held and fresh follows.
 
@@ -136,7 +147,7 @@ After Ding, the table automatically discards non-winning draws, including ordina
 - **缺一門** requires exactly two of 萬、筒、索 and no winds or dragons. The host can enable **缺一門 · Allow winds and dragons** in Advanced.
 - A winning discard opens the chow it completes for **明 / 暗** scoring. Other sets keep their own status and the hand can still score **門前清**.
 - **相逢** counts each matching pair of chows across two suits. For example, two 123萬 and one 123筒 give two matches. If the discard completes one 123萬, one match scores 明 and the other 暗. Three matching suits score **三相逢**.
-- **清龍** uses 123、456、789 of one suit. Those same 123 and 789 cannot also score **老少上**.
+- **老少上** counts every 123–789 pairing in the same suit. Two 123索 and one 789索 score twice. Each pair uses its own 明 or 暗 tier. **清龍** reserves one 123、456、789 in its suit before pairing any remaining chows.
 - **十六不搭** excludes **七門齊** for both ordinary and wide waits. Individual flowers still score.
 - All **步高** patterns require consecutive starting ranks. For example, 234索、345萬、456筒 qualifies for 三色三步高. Within each of 一色 and 三色, count every distinct combination at the longest qualifying length. Two 123萬 chows with 234索 and 345筒 give two 三色三步高, each scored as 明 or 暗 according to the chows it uses.
 

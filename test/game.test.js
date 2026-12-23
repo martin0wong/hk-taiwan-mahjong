@@ -102,6 +102,7 @@ test('completed hands preserve called tiles and Ding in order without changing t
   }
   assert.equal(g.result.type, 'draw')
   assert.deepEqual(g.players.map(p=>p.discards), [[],[],[],[33]])
+  assert.deepEqual(g.transfers,[]) // Claiming a discard for a kong pays nothing.
   assert.equal(g.players[0].dingIndex, undefined)
   assert.deepEqual(tableView(g, 2).discardHistory, [
     {seat:0,tile:32,ding:true,claim:'pung'},
@@ -213,6 +214,7 @@ test('adding a fourth tile to a pung allows a replacement win', () => {
   assert.deepEqual(choices(g, 0), [{ type: 'add', tile: 3 }])
   move(g, 0, 'choose', 0)
   assert.equal(g.players[0].melds[0].type, 'kong')
+  assert.deepEqual(g.transfers,[]) // Upgrading a pung is not a concealed kong.
   assert.deepEqual(choices(g, 0), [{ type: 'win' }])
   move(g, 0, 'choose', 0)
   assert.deepEqual(g.result, { type:'win', winner:0, from:0 })
