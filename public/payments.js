@@ -22,7 +22,7 @@ export function paymentReason(reason,t) {
   return {
     half: t('Reversal','踢半'), full: t('Settled','全結'), cut: t('Third pull','三口斬拉'), end: t('Closed','埋單'),
     chase: t('Chase','追齊'), miss: t('Missed chase','斷追'), jackpot: t('Self-draw','自摸'),
-    concealed: t('Concealed kong','暗槓'), seasons: t('Four seasons','春夏秋冬'), flowers: t('Four flowers','梅蘭菊竹'),
+    concealed: t('Concealed kong','暗槓'), seasons: t('Four seasons','一台花'), flowers: t('Four flowers','一台草'),
   }[reason]
 }
 

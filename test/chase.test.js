@@ -254,10 +254,10 @@ test('a concealed kong pays immediately alongside a saved chase and leaves pulls
   const kong = {number:5,move:0,index:0}
   const {score:out} = await send('choose',kong)
   assert.equal(out.ledger.jackpot,5)
-  assert.deepEqual(out.ledger.settled,[18,-6,-6,-11])
+  assert.deepEqual(out.ledger.settled,[30,-10,-10,-15])
   assert.deepEqual(out.ledger.pulls,room.ledger.pulls)
   assert.deepEqual(out.payments.slice(1,4),[1,2,3].map(from => ({from,to:0,amount:5,reason:'concealed'})))
-  assert.deepEqual(out.payments.slice(4),[1,2,3].map(from => ({from,to:0,amount:1,reason:'seasons'})))
+  assert.deepEqual(out.payments.slice(4),[1,2,3].map(from => ({from,to:0,amount:5,reason:'seasons'})))
   assert.equal((await send('choose',kong)).error,'stale')
   const other = await send('read',{token:south.token})
   assert.deepEqual(other.score,out)

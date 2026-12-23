@@ -139,17 +139,17 @@ test('defense works before a seventh flower is exposed, even during a replacemen
   assert.equal(chain.players[1].flowers.length,8)
   assert.equal(chain.replacements.flowers,2)
   assert.equal(chain.replacements.kongs,0)
-  assert.deepEqual(score(undefined,chain).totals,[-1,3,-1,-1])
+  assert.deepEqual(score(undefined,chain).payments,[]) // Already holds all seasons.
   assert.deepEqual(chain.wall,[])
 })
 
-test('only a complete set of seasons or plants earns one from each opponent on reveal', () => {
-  for (const [set,reason] of [[[34,35,36,37],'seasons'],[[38,39,40,41],'flowers']]) {
+test('一台花 collects 5 each, 一台草 collects 1 each and mixed or hidden sets pay nothing', () => {
+  for (const [set,reason,amount] of [[[34,35,36,37],'seasons',5],[[38,39,40,41],'flowers',1]]) {
     const [first,...others] = set
     const game = deal(2,1,{wall:[first,...Array(80).fill(3),...others]})
     const out = score(undefined,game)
-    assert.deepEqual(out.ledger.settled,[-1,-1,3,-1])
-    assert.deepEqual(out.payments,[0,1,3].map(from => ({from,to:2,reason,amount:1})))
+    assert.deepEqual(out.ledger.settled,[-amount,-amount,3*amount,-amount])
+    assert.deepEqual(out.payments,[0,1,3].map(from => ({from,to:2,reason,amount})))
     assert.deepEqual(out.ledger.pulls,[])
     assert.deepEqual(score(undefined,game),out)
   }
@@ -163,11 +163,37 @@ test('only a complete set of seasons or plants earns one from each opponent on r
   assert.deepEqual(score(undefined,choice).totals,[-1,3,-1,-1])
 })
 
+test('一台草 then 一台花 pays twice, 一台花 then 一台草 pays only once in the same replacement chain', () => {
+  for (const grassFirst of [true,false]) {
+    // The seventh flower needs a reveal decision. The eighth follows automatically.
+    const lastTwo = grassFirst ? [41,37] : [37,41]
+    const wall = [34,...Array(80).fill(3),...lastTwo.reverse(),40,39,38,36,35]
+    const game = deal(0,1,{wall})
+    assert.deepEqual(options(game),['reveal','hide'])
+    assert.deepEqual(score(undefined,game).payments,[])
+    decide(game,'reveal')
+    assert.equal(game.players[0].flowers.length,8)
+    const result = score(undefined,game)
+    const expected = grassFirst ? [['flowers',1],['seasons',5]] : [['seasons',5]]
+    assert.deepEqual(result.payments,expected.flatMap(([reason,amount]) =>
+      [1,2,3].map(from => ({from,to:0,reason,amount}))))
+    assert.deepEqual(result.totals,grassFirst ? [18,-6,-6,-6] : [15,-5,-5,-5])
+    assert.deepEqual(score(undefined,JSON.parse(JSON.stringify(game))),result)
+  }
+})
+
+test('one seat completing 一台花 does not block another seat collecting 一台草', () => {
+  const wall = [34,38,...Array(80).fill(3),41,40,39,3,37,36,35]
+  const game = deal(0,1,{wall})
+  assert.deepEqual(game.transfers,[{type:'seasons',to:0},{type:'flowers',to:1}])
+  assert.deepEqual(score(undefined,game).totals,[14,-2,-6,-6])
+})
+
 test('the opening deal can pause, resume and finish a steal without skipping seats or duplicating tiles', () => {
   const regular = Array.from({length:136},(_,i)=>Math.floor(i/4))
   const wall = [34,40,regular.shift(),regular.shift(),41,...regular,39,38,37,36,35]
   const g = deal(0,1,{wall})
-  assert.deepEqual(score(undefined,g).totals,[3,-1,-1,-1])
+  assert.deepEqual(score(undefined,g).totals,[15,-5,-5,-5])
   assert.equal(g.turn,1)
   assert.deepEqual(options(g),['reveal','hide'])
   const hidden = structuredClone(g)
@@ -180,7 +206,7 @@ test('the opening deal can pause, resume and finish a steal without skipping sea
   assert.equal(g.turn,0)
   decide(g,'sevenRob')
   assert.deepEqual(g.result,{type:'win',winner:0,from:1,flower:'sevenRob'})
-  assert.deepEqual(score(undefined,g).ledger.settled,[3,-1,-1,-1])
+  assert.deepEqual(score(undefined,g).ledger.settled,[15,-5,-5,-5])
   assert.deepEqual(g.players.map(p=>p.hand.length),[17,16,16,16])
   for (const game of [g,hidden]) {
     const all = [...game.wall,...game.players.flatMap(p=>[...p.hand,...p.flowers])]

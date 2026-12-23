@@ -26,8 +26,8 @@ test('a payout animates once, reviews and pulls stay quiet, and a fresh deal can
   const win = view([miss,payout,{from:1,to:2,amount:20,reason:'cut'}],3,{type:'win'})
   assert.deepEqual(newTransfers(view([miss]),win),[{...payout,from:[null]}])
   assert.deepEqual(newTransfers(win,win),[])
-  const seasons = view(kong.map(p => ({...p,amount:1,reason:'seasons'})),4)
-  const expected = [{from:[0,1,3],to:2,amount:1,reason:'seasons'}]
+  const seasons = view(kong.map(p => ({...p,reason:'seasons'})),4)
+  const expected = [{from:[0,1,3],to:2,amount:5,reason:'seasons'}]
   assert.deepEqual(newTransfers(win,seasons),expected)
   assert.deepEqual(newTransfers({code:'ABC234',game:null},seasons),expected)
 })

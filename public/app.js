@@ -128,7 +128,7 @@ function rules() {
     <h3>${t('Chase · 追牌','追牌與彩池')}</h3>
     <p>${t('Four seats in order must discard the same tile. The opener sets the stake at 5 for ones, nines and honors, or 15 for ranks 2–8. Each follower who discards the fresh draw doubles it. A held copy keeps the current stake. A claim or kong breaks the run.','四家依次打出同一款牌。首家打么九或字牌起追 5 分，中張（二至八）起追 15 分。跟打剛摸到的牌，每次翻倍；打手上的牌則維持原數。上碰槓會中斷追牌。')}</p>
     <p>${t('Four matches charge the opener the final stake. If the fourth player discards a different tile, they pay the current stake. The points go straight into the jackpot. The next self-drawn win takes the whole pot.','四家追齊，首家付最終追牌分。第四家若打出其他牌，則由第四家付當時的追牌分。分數即時扣入彩池，下次自摸獨收全池。')}</p>
-    <p>${t('Each opponent pays you 5 for a concealed kong and 1 for revealing all four seasons or all four flowers. These payments and chase deposits settle immediately, outside pulls.','暗槓即收三家各 5 分。集齊並亮出春夏秋冬或梅蘭菊竹，每套即收三家各 1 分。以上收付及追牌均不計入拉數。')}</p>
+    <p>${t('Each opponent pays you 5 immediately for a concealed kong or all four seasons. If you reveal all four flowers first, each opponent pays you 1 now and another 5 if you complete the seasons later. Seasons first means no later flower payment. These payments and chase deposits stay outside pulls.','暗槓或亮齊一台花（春夏秋冬），即收三家各 5 分。先齊一台草（梅蘭菊竹）收各 1 分，之後再齊一台花可再收各 5 分。先齊一台花，之後齊一台草不再收分。以上收付及追牌均不計入拉數。')}</p>
     <h3>${t('Scoring · 拉數','計分及拉數')}</h3>
     <p>${t('Seven pairs with a pung, thirteen orphans and sixteen unconnected are also valid. Each payer owes 5 base points plus the listed fan. The host can review awards before redealing. Self-draw charges each opponent.','哩咕哩咕、十三么及十六不搭亦可食糊。每家底分 5 加番數，自摸三家各付全數。房主可在下一鋪前核對牌型。')}</p>
     ${settingsButton()}

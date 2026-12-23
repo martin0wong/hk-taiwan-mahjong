@@ -95,7 +95,14 @@ Four players in turn discard the same face. The opener sets the base. A **追** 
 
 The payer's balance drops as soon as the fourth discard lands. Draws, discard wins (including multiple winners), robbed kongs and flower steals carry the jackpot forward. The next **自摸** collects it all, including any deposits from that hand.
 
-**暗槓** collects 5 points from each opponent immediately, for 15 total. Revealing all four seasons (春夏秋冬) or all four flowers (梅蘭菊竹) collects 1 from each opponent per complete set, for 3 total per set. A stolen flower does not trigger another collection. These payments are separate from winning fan and 拉數.
+**暗槓** collects 5 points from each opponent immediately, for 15 total. Flower payments depend on which set that player reveals first. A stolen flower does not trigger another collection. These immediate payments are separate from winning fan and 拉數.
+
+| Sets revealed by the same player | Each opponent pays | Player collects |
+| --- | ---: | ---: |
+| 一台草 (梅蘭菊竹) only | 1 | 3 |
+| 一台花 (春夏秋冬) only | 5 | 15 |
+| 一台草 then 一台花 | 1 then 5 | 18 |
+| 一台花 then 一台草 | 5 then 0 | 15 |
 
 Signed amounts appear next to the paying seats and the recipient or jackpot. Open **Points · 拉數** for the individual transfers, current pool and balances.
 
