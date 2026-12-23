@@ -44,7 +44,7 @@ test('all 34 faces and all follower combinations use the opening base and double
       const g = follow(setup(tile,source,2))
       const freshFollows = [...source].filter(s=>s==='D').length
       const amount = base * 2 ** freshFollows
-      assert.deepEqual(g.chases,[{type:'chase',tile,from:2,amount}])
+      assert.deepEqual(g.transfers,[{type:'chase',tile,from:2,amount}])
       assert.equal(g.chase,undefined)
       const outcome = score(undefined,g)
       assert.deepEqual(outcome.totals,[0,0,-amount,0])
@@ -80,18 +80,20 @@ test('a held opener starts at the base and breaking a pair of matches costs noth
   assert.equal(score(undefined,g).ledger.jackpot,0)
 })
 
-test('a different fourth discard always costs 5, even when a match is held, and opens the next chase', () => {
-  for (const source of ['DDH','DDD']) {
-    const g = setup(6,source)
-    if (source === 'DDD') g.wall[2] = 28
+test('#31 a miss docks the fourth seat the live stake even if they held a match', () => {
+  for (const [tile,source,amount] of [[6,'HDH',30],[6,'HDD',30],[6,'DDH',60],[6,'HHH',15],[0,'DHH',10],[30,'HHH',5]]) {
+    const g = setup(tile,source)
+    if (source.endsWith('D')) g.wall[2] = 28 // No match in hand or on the draw.
     follow(g,3)
-    assert.equal(g.chase.amount,60)
+    assert.equal(g.chase.amount,amount)
     act(g,'discard',0)
-    assert.deepEqual(g.chases,[{type:'miss',from:3,tile:6,amount:5}])
+    assert.deepEqual(g.transfers,[{type:'miss',from:3,tile,amount}])
     assert.deepEqual(g.chase,{first:3,tile:33,count:1,amount:5})
     const out = score(undefined,g)
-    assert.equal(out.ledger.jackpot,5)
-    assert.deepEqual(out.totals,[0,0,0,-5])
+    assert.equal(out.ledger.jackpot,amount)
+    assert.deepEqual(out.ledger.settled,[0,0,0,-amount])
+    assert.deepEqual(out.totals,out.ledger.settled)
+    assert.deepEqual(score(undefined,g),out)
     balanced(out)
   }
 })
@@ -159,7 +161,7 @@ test('七萬 held, drawn, drawn deposits 60 once and leaves 拉數 intact until 
   for (const out of [live,paid,reviewed]) balanced(out)
 })
 
-test('a missed chase on 一炮雙響 costs 5 once and leaves the repeat and reversal independent', () => {
+test('a missed chase on 一炮雙響 costs the full 60 once and leaves the repeat and reversal independent', () => {
   const g = follow(setup(6,'DDH'),3)
   // Both winners are waiting for the white dragon that North discards.
   for (const seat of [0,1]) g.players[seat].hand = [0,1,2,9,10,11,12,13,14,15,16,17,18,19,20,33]
@@ -175,15 +177,15 @@ test('a missed chase on 一炮雙響 costs 5 once and leaves the repeat and reve
   ]}
   const out = score(previous,{...g,awards:{}})
   assert.deepEqual(out.payments,[
-    {from:3,to:null,tile:6,amount:5,reason:'miss'},
+    {from:3,to:null,tile:6,amount:60,reason:'miss'},
     {from:1,to:3,count:1,amount:4,reason:'half'},
   ])
   assert.deepEqual(out.ledger.pulls,[
     {from:3,to:0,count:2,amount:22},
     {from:3,to:1,count:1,amount:5},
   ])
-  assert.equal(out.ledger.jackpot,5)
-  assert.deepEqual(out.totals,[22,1,0,-28])
+  assert.equal(out.ledger.jackpot,60)
+  assert.deepEqual(out.totals,[22,1,0,-83])
   balanced(out)
 })
 
@@ -194,10 +196,10 @@ test('a missed chase can open a second chase before a replacement draw wins both
   g.players[3].hand = [33,0,1,2,4,5,6,9,10,11,12,13,14,18,19,20,30]
   for (let i=0;i<4;i++) act(g,'discard',0)
   assert.deepEqual(g.players[3].flowers,[34])
-  assert.equal(score(undefined,g).ledger.jackpot,10)
+  assert.equal(score(undefined,g).ledger.jackpot,65)
   act(g,'choose',choices(g,3).findIndex(o=>o.type==='win'))
   const out = score(undefined,g)
-  assert.deepEqual(out.payments.map(p=>[p.reason,p.amount]),[['miss',5],['chase',5],['jackpot',10]])
+  assert.deepEqual(out.payments.map(p=>[p.reason,p.amount]),[['miss',60],['chase',5],['jackpot',65]])
   assert.equal(out.ledger.jackpot,0)
   balanced(out)
 })
@@ -232,6 +234,38 @@ test('bots complete a chase when legal and still take a winning draw first', () 
   assert.deepEqual(botMove(tableView(g,3),3,'easy',emptyLedger(),{}),{action:'choose',index:0})
 })
 
+test('a concealed kong pays immediately alongside a saved chase and leaves pulls and hidden tiles alone', async () => {
+  const {code,token} = await command({action:'create',name:'East'})
+  const send = (action,extra={}) => command({code,token,action,...extra})
+  const south = await send('join',{name:'South'})
+  await send('join',{name:'West'})
+  await send('join',{name:'North'})
+  const raw = await read(code)
+  const room = JSON.parse(raw)
+  const game = room.game = deal(0,5,{wall:Array(80).fill(3)})
+  // A saved hand from before immediate collections were introduced.
+  delete game.transfers
+  game.chases = [{type:'miss',tile:6,from:3,amount:5}]
+  game.players[0].hand = [1,1,1,1,6]
+  game.players[0].flowers = [34,35,36]
+  game.wall = [3,4,37]
+  room.ledger = {...emptyLedger(),pulls:[{from:1,to:0,amount:11,count:1}]}
+  assert.ok(await save(code,raw,room))
+  const kong = {number:5,move:0,index:0}
+  const {score:out} = await send('choose',kong)
+  assert.equal(out.ledger.jackpot,5)
+  assert.deepEqual(out.ledger.settled,[18,-6,-6,-11])
+  assert.deepEqual(out.ledger.pulls,room.ledger.pulls)
+  assert.deepEqual(out.payments.slice(1,4),[1,2,3].map(from => ({from,to:0,amount:5,reason:'concealed'})))
+  assert.deepEqual(out.payments.slice(4),[1,2,3].map(from => ({from,to:0,amount:1,reason:'seasons'})))
+  assert.equal((await send('choose',kong)).error,'stale')
+  const other = await send('read',{token:south.token})
+  assert.deepEqual(other.score,out)
+  assert.deepEqual(other.game.players[0].melds,[{type:'concealed'}])
+  assert.deepEqual(other.game.transfers[1],{type:'concealed',to:0})
+  balanced(out)
+})
+
 test('racing Ding polls charge the opener once and redeal carries the pot', async t => {
   t.mock.timers.enable({apis:['Date'],now:10000})
   const {code,token} = await command({action:'create',name:'East'})
@@ -257,7 +291,9 @@ test('racing Ding polls charge the opener once and redeal carries the pot', asyn
   assert.equal((await send('read')).score.ledger.jackpot,60)
   const fresh = await send('start',{version:a.version})
   assert.equal(fresh.score.ledger.jackpot,60)
-  assert.deepEqual(fresh.score.totals,[-60,0,0,0])
-  assert.deepEqual(fresh.score.payments,[])
+  // The opening deal itself can already pay out a flower quartet.
+  assert.deepEqual(JSON.parse(await read(code)).ledger,a.score.ledger)
+  assert.ok(fresh.score.payments.every(p => ['flowers','seasons'].includes(p.reason)))
+  balanced(fresh.score)
   assert.equal(fresh.game.chase,undefined)
 })

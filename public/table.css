@@ -25,6 +25,38 @@ html:has(.at-table) {overflow:hidden}
 .at-table header .circle:hover {background:#326158}
 .at-table [data-action=code] {color:#f4d495;font-weight:700;letter-spacing:.1em}
 .pot {color:#ffdf99;background:#6b4a1b70;border:1px solid #deb25e80;padding:2px 7px;border-radius:6px;white-space:nowrap}
+#transfers {position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+#transfers:empty {display:none}
+#transfers b,#transfers .receipt {
+  position:absolute;padding:3px 9px;border-radius:7px;font-size:clamp(13px,2.2cqh,18px);
+  font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap;
+  color:#ffe49e;background:#12352d;border:1px solid #e2b769;box-shadow:0 3px 9px #031d2199;
+  animation:payment-pop 1.8s ease-out both;
+}
+#transfers .debit {color:#ffd1bf;background:#572824;border-color:#ed9679}
+#transfers .credit {animation-delay:.38s;animation-duration:1.42s}
+#transfers .receipt {top:4px;left:50%;translate:-50% 0;max-width:97%;overflow:hidden;text-overflow:ellipsis}
+body:not(:has(.summary-layer)) #transfers .receipt {clip-path:inset(50%)}
+body:has(.summary-layer) #transfers :is(b,i) {display:none}
+#transfers i {
+  position:absolute;width:clamp(14px,2.7cqh,22px);aspect-ratio:1;border-radius:50%;translate:-50% -50%;
+  background:radial-gradient(circle,#82501f 16%,#ffdc78 19% 48%,#c9842c 51% 59%,#ffe8a4 62%);
+  box-shadow:0 0 12px #ffc055,0 2px 0 #8b591b;
+  animation:pay-in .62s cubic-bezier(.36,.04,.38,1) both;
+}
+@keyframes payment-pop {
+  0% {opacity:0;transform:translateY(5px) scale(.88)}
+  12%,82% {opacity:1;transform:none}
+  100% {opacity:0;transform:translateY(-5px)}
+}
+@keyframes pay-in {
+  0% {opacity:0;transform:scale(.6)}
+  15%,80% {opacity:1}
+  100% {opacity:0;transform:translate(var(--dx),var(--dy)) scale(.8)}
+}
+@media (prefers-reduced-motion:reduce) {
+  #transfers i {display:none}
+}
 .at-table main {
   display:block;position:relative;isolation:isolate;min-height:0;overflow:clip;
   background:

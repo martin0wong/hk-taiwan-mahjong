@@ -139,13 +139,35 @@ test('defense works before a seventh flower is exposed, even during a replacemen
   assert.equal(chain.players[1].flowers.length,8)
   assert.equal(chain.replacements.flowers,2)
   assert.equal(chain.replacements.kongs,0)
+  assert.deepEqual(score(undefined,chain).totals,[-1,3,-1,-1])
   assert.deepEqual(chain.wall,[])
+})
+
+test('only a complete set of seasons or plants earns one from each opponent on reveal', () => {
+  for (const [set,reason] of [[[34,35,36,37],'seasons'],[[38,39,40,41],'flowers']]) {
+    const [first,...others] = set
+    const game = deal(2,1,{wall:[first,...Array(80).fill(3),...others]})
+    const out = score(undefined,game)
+    assert.deepEqual(out.ledger.settled,[-1,-1,3,-1])
+    assert.deepEqual(out.payments,[0,1,3].map(from => ({from,to:2,reason,amount:1})))
+    assert.deepEqual(out.ledger.pulls,[])
+    assert.deepEqual(score(undefined,game),out)
+  }
+  const mixed = drawFlower([34,35,36],[])
+  assert.deepEqual(score(undefined,mixed).payments,[])
+  const choice = drawFlower([34,35,36,38,39,40],[])
+  const hidden = structuredClone(choice)
+  decide(hidden,'hide')
+  assert.deepEqual(score(undefined,hidden).payments,[])
+  decide(choice,'reveal')
+  assert.deepEqual(score(undefined,choice).totals,[-1,3,-1,-1])
 })
 
 test('the opening deal can pause, resume and finish a steal without skipping seats or duplicating tiles', () => {
   const regular = Array.from({length:136},(_,i)=>Math.floor(i/4))
   const wall = [34,40,regular.shift(),regular.shift(),41,...regular,39,38,37,36,35]
   const g = deal(0,1,{wall})
+  assert.deepEqual(score(undefined,g).totals,[3,-1,-1,-1])
   assert.equal(g.turn,1)
   assert.deepEqual(options(g),['reveal','hide'])
   const hidden = structuredClone(g)
@@ -158,6 +180,7 @@ test('the opening deal can pause, resume and finish a steal without skipping sea
   assert.equal(g.turn,0)
   decide(g,'sevenRob')
   assert.deepEqual(g.result,{type:'win',winner:0,from:1,flower:'sevenRob'})
+  assert.deepEqual(score(undefined,g).ledger.settled,[3,-1,-1,-1])
   assert.deepEqual(g.players.map(p=>p.hand.length),[17,16,16,16])
   for (const game of [g,hidden]) {
     const all = [...game.wall,...game.players.flatMap(p=>[...p.hand,...p.flowers])]

@@ -5,6 +5,7 @@ import { tableCues, unlockSound, playCues, muteSound } from './sounds.js'
 import { bindHandInput } from './hand-input.js'
 import { unseenTiles } from './unseen.js'
 import { diceRoll, exchangePanel, stackPanel } from './exchange.js'
+import { paymentDisplay, paymentReason } from './payments.js'
 
 const header = document.querySelector('header')
 const main = document.querySelector('main')
@@ -25,6 +26,7 @@ let offline = false
 let pendingRead
 let reports = {}
 const t = (en, tc) => zh ? tc : en
+const transfers = paymentDisplay(document.querySelector('#transfers'),t)
 const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const name = i => escape(room.bots?.[i] && zh ? room.names[i].replace('Bot ','電腦 ') : room.names[i])
 const wind = i => '東南西北'[(i - (room.game?.dealer ?? room.host) + 4) % 4]
@@ -125,7 +127,8 @@ function rules() {
     <p>${t('A Ding self-draw scores 10 by default. If you qualify for concealed self-draw after Ding, you earn 10 for the draw and 5 for Ding.','聽牌自摸預設計 10 番。叮後如符合門前清自摸，則計門前清自摸 10 番加聽牌 5 番。')}</p>
     <h3>${t('Chase · 追牌','追牌與彩池')}</h3>
     <p>${t('Four seats in order must discard the same tile. The opener sets the stake at 5 for ones, nines and honors, or 15 for ranks 2–8. Each follower who discards the fresh draw doubles it. A held copy keeps the current stake. A claim or kong breaks the run.','四家依次打出同一款牌。首家打么九或字牌起追 5 分，中張（二至八）起追 15 分。跟打剛摸到的牌，每次翻倍；打手上的牌則維持原數。上碰槓會中斷追牌。')}</p>
-    <p>${t('On the fourth match, the opener puts the full stake in the jackpot. If the fourth player discards a different tile, they put in 5 instead. The next self-drawn win takes the whole pot. Chase payments settle separately from pulls.','四家追齊，首家把全數放入彩池。第四家若打出其他牌，則由第四家放入 5 分。彩池累積至有人自摸，該玩家獨收全池。追牌即時結算，不計入拉數。')}</p>
+    <p>${t('Four matches charge the opener the final stake. If the fourth player discards a different tile, they pay the current stake. The points go straight into the jackpot. The next self-drawn win takes the whole pot.','四家追齊，首家付最終追牌分。第四家若打出其他牌，則由第四家付當時的追牌分。分數即時扣入彩池，下次自摸獨收全池。')}</p>
+    <p>${t('Each opponent pays you 5 for a concealed kong and 1 for revealing all four seasons or all four flowers. These payments and chase deposits settle immediately, outside pulls.','暗槓即收三家各 5 分。集齊並亮出春夏秋冬或梅蘭菊竹，每套即收三家各 1 分。以上收付及追牌均不計入拉數。')}</p>
     <h3>${t('Scoring · 拉數','計分及拉數')}</h3>
     <p>${t('Seven pairs with a pung, thirteen orphans and sixteen unconnected are also valid. Each payer owes 5 base points plus the listed fan. The host can review awards before redealing. Self-draw charges each opponent.','哩咕哩咕、十三么及十六不搭亦可食糊。每家底分 5 加番數，自摸三家各付全數。房主可在下一鋪前核對牌型。')}</p>
     ${settingsButton()}
@@ -194,7 +197,7 @@ function concealedRow(count, drawn) {
 function playerLabel(player,i) {
   const total = room.score.totals[i]
   const g = room.game
-  return `<div class="player ${position(i)}${!g.result && i === g.turn && !g.claiming && !g.exchange?.ready ? ' active' : ''}">
+  return `<div data-player="${i}" class="player ${position(i)}${!g.result && i === g.turn && !g.claiming && !g.exchange?.ready ? ' active' : ''}">
     <b class="wind">${wind(i)}</b>
     <div class="identity">
       <strong title="${name(i)}">${name(i)}</strong>
@@ -246,7 +249,7 @@ function canDiscard() {
 function turnHint() {
   const g = room.game
   if (g.autoDiscard) return t('Ding · Auto-discarding the draw','已叮 · 自動出牌')
-  if (g.chase?.count === 3) return t('Other tile costs 5','打別張付 5 分')
+  if (g.chase?.count === 3) return t(`Other tile costs ${g.chase.amount}`,`打別張付 ${g.chase.amount} 分`)
   if (g.dead) return t('Dead hand · Discard a tile','相公 · 請打牌')
   if (g.players[room.seat].ding) return t('Ding · Win or discard to pass','已叮 · 可自摸，打出即過')
   if (g.dingOptions.length) return t('Press Ding first to see waits','先按「叮」預覽叫糊牌')
@@ -448,14 +451,10 @@ function scoreboard(showReceipt = false) {
   const { ledger, totals, payments } = room.score
   const pot = t('Jackpot','彩池')
   const account = seat => seat === null ? pot : name(seat)
-  const reasons = {
-    half: t('Reversal','踢半'), full: t('Settled','全結'), cut: t('Third pull','三口斬拉'), end: t('Closed','埋單'),
-    chase: t('Chase','追齊'), miss: t('Missed chase','斷追'), jackpot: t('Self-draw','自摸'),
-  }
   const signed = amount => amount > 0 ? '+' + amount : amount
   const lines = entries => entries.map(({from,to,count,amount,reason,tile}) => `<li>
     <span>${account(from)} → ${account(to)}</span>
-    <small>${reason ? reasons[reason] : count + t(count === 1 ? ' pull' : ' pulls',' 口')}${tile === undefined ? '' : ' · ' + label(tile,zh)}</small><b>${amount}</b>
+    <small>${reason ? paymentReason(reason,t) : count + t(count === 1 ? ' pull' : ' pulls',' 口')}${tile === undefined ? '' : ' · ' + label(tile,zh)}</small><b>${amount}</b>
   </li>`).join('')
   return `<div class="scores">
     <div class="pot-balance"><b>${pot} · ${ledger.jackpot ?? 0} ${t('pts','分')}</b><small>${t('Next self-draw wins','下次自摸獨收')}</small></div>
@@ -701,6 +700,7 @@ function errorText(error) {
 }
 
 function reset() {
+  transfers.clear()
   if (session) sessionStorage.removeItem('seat:' + session.code)
   history.replaceState(null, '', '/')
   room = session = undefined
@@ -807,12 +807,15 @@ async function request(action, extra = {}) {
     if (room && exchange?.ready && (!g?.exchange || data.game.number !== g.number)) rollStartedAt = performance.now()
     if (!data.game?.exchanged || exchange || data.game.result || g?.exchange?.deciding) showExchange = false
     else if (g?.exchange || (data.game.number !== g?.number && data.game.exchanged.opening)) showExchange = true
+    const previous = room
     const potChanged = room?.score?.ledger.jackpot !== data.score?.ledger.jackpot
     room = data
     if (potChanged) nav()
     render(polling)
+    transfers.update(previous,room)
     const scores = dialog.open && dialog.querySelector('.scores')
-    if (scores && (potChanged || (g?.exchange && data.game.exchanged))) {
+    if (scores && (potChanged || previous.score.payments.length !== data.score.payments.length ||
+        (g?.exchange && data.game.exchanged))) {
       scores.outerHTML = scoreboard(scores.querySelector('.exchange-history')?.open)
     }
     if (action === 'bot' && room.game?.result) main.querySelector('.bot-settings').open = true

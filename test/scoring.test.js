@@ -104,6 +104,30 @@ test('a concealed Ding self-draw pays for the draw once and 清龍 absorbs 老�
   assert.equal(automatic(separate).ends_1,1)
 })
 
+test('老少上 counts every same-suit terminal pair left after 清龍, including repeated chows', () => {
+  // #32 West draws 7m. Both 123s match the same 789s.
+  const game = won([5,5,6,7,7,8,8,18,18,19,19,20,20,24,25,26,6])
+  game.dealer = 2
+  game.interrupted = true
+  game.discardCount = 46
+  game.result.from = 0
+  game.players[0].ding = true
+  game.players[0].flowers = [38,36]
+  const counts = automatic(game)
+  assert.equal(counts.ends_1,2)
+  assert.equal(counts.ends_0,undefined)
+  assert.equal(counts.same2_1,2)
+  assert.equal(counts.meet2_1,2)
+  assert.equal(score(undefined,game).points.fan,76)
+
+  const mixed = won([0,1,2,6,7,8,27,27],[chow(0),chow(6),pung(32)])
+  assert.equal(automatic(mixed).ends_1,1)
+  assert.equal(automatic(mixed).ends_0,3)
+  mixed.players[0].melds[2] = chow(3)
+  assert.equal(automatic(mixed).ends_1,undefined)
+  assert.equal(automatic(mixed).ends_0,1)
+})
+
 test('a winning discard opens its chow for 明暗 scoring and preserves 門前清', () => {
   // #15 456p twice, with the second 6p discarded by another player.
   const g = won([12,12,13,13,14,21,21,21,23,23,23,25,25,25,32,32,14])
@@ -344,5 +368,5 @@ test('host-only settings lock at deal, count corrections reprice on server and d
   assert.deepEqual(restored.score,result.score)
   const next = await send('start',{version:10})
   assert.deepEqual(next.handValues,{})
-  assert.deepEqual(next.score.ledger,result.score.ledger)
+  assert.deepEqual(JSON.parse(await read(code)).ledger,result.score.ledger)
 })

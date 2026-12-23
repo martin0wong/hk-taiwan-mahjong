@@ -161,7 +161,7 @@ test('racing polls collect bot wins once, wait for a human and preserve pulls on
   assert.equal(edited.bots[1],'medium')
   assert.deepEqual(edited.score,win.score)
   const next = await send('start',{version:edited.version})
-  assert.deepEqual(next.score.ledger,win.score.ledger)
+  assert.deepEqual(JSON.parse(await read(code)).ledger,win.score.ledger)
   assert.equal(next.game.dealer,1)
 })
 

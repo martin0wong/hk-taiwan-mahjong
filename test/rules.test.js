@@ -284,7 +284,7 @@ test('room host can revise other fan, settle once and carry totals to the next d
   assert.deepEqual(settled.score.ledger.pulls,[])
   assert.ok((await send('score',{version:settled.version,extraFan:9})).error)
   const next = await send('start',{version:settled.version})
-  assert.deepEqual(next.score.ledger.settled,[142,-142,0,0])
+  assert.deepEqual(JSON.parse(await read(code)).ledger.settled,[142,-142,0,0])
   assert.ok(next.game.players.every(p=>!p.ding))
   assert.equal((await send('leave',{token:guest.token})).score,undefined)
   assert.equal((await send('read')).score,null)
