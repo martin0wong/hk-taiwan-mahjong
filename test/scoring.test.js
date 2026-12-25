@@ -56,6 +56,26 @@ test('exposed runs use the lower tier only for participating combinations', () =
 const chow = start => ({type:'chow',tiles:[start,start+1,start+2]})
 const pung = t => ({type:'pung',tiles:[t,t,t]})
 
+test('正風 follows the round, 正位 follows the seat, and they can coincide', () => {
+  const g = won([0,1,2,9,10,11,18,19,20,24,25,26,4,4],[pung(28)])
+  g.dealer = 3 // South seat
+  g.overrides = {wind:7,otherWind:2}
+  const east = automatic(g)
+  assert.equal(east.otherWind,1)
+  assert.equal(east.wind,undefined)
+  assert.equal(east.direction,1)
+  const before = score(undefined,g).points.fan
+  g.round.wind = 1
+  const south = automatic(g)
+  assert.equal(south.otherWind,undefined)
+  assert.equal(south.wind,1)
+  assert.equal(south.direction,1)
+  assert.equal(score(undefined,g).points.fan,before+5)
+  g.players[0].melds = [pung(27)]
+  assert.equal(automatic(g).otherWind,1)
+  assert.equal(automatic(g).direction,undefined)
+})
+
 test('缺五 excludes honors in the hand or melds and leaves 絕絕 independently adjustable', () => {
   // #10 South wins on the last 1p, with the other three in an exposed pung.
   const g = won([10,11,20,20,23,24,25,9],[pung(9),pung(29),pung(33)])

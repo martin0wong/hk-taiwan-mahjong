@@ -28,7 +28,7 @@ let reports = {}
 const t = (en, tc) => zh ? tc : en
 const transfers = paymentDisplay(document.querySelector('#transfers'),t)
 const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const name = i => escape(room.bots?.[i] && zh ? room.names[i].replace('Bot ','電腦 ') : room.names[i])
+const name = (i,table = room) => escape(table.bots?.[i] && zh ? table.names[i].replace('Bot ','電腦 ') : table.names[i])
 const wind = i => '東南西北'[(i - (room.game?.dealer ?? room.host) + 4) % 4]
 const position = i => ['bottom','right','top','left'][(i-room.seat+4)%4]
 const button = (action, text, style = '', attrs = '') =>
@@ -46,6 +46,12 @@ function notify(message) {
   toastTimer = setTimeout(() => toast.textContent = '', 3300)
 }
 
+function roundIndicator({wind,hand,repeats}) {
+  const label = t(['East','South','West','North'][wind] + ' ' + hand, '東南西北'[wind] + '一二三四'[hand-1] + '局')
+  const streak = t('Repeat ' + repeats,'連' + repeats + '拉' + repeats)
+  return `<b class="round-indicator" aria-live="polite">${label}${repeats ? `<small>${streak}</small>` : ''}</b>`
+}
+
 function nav() {
   document.documentElement.lang = zh ? 'zh-Hant' : 'en'
   const playing = room?.game
@@ -53,7 +59,8 @@ function nav() {
   const toggle = sound ? t('Mute sound','靜音') : t('Enable sound','開啟聲音')
   header.innerHTML = `<div class="brand"><img src="/mahjong.svg" alt="">${gameName()}</div>
     ${playing ? `<div class="bar">
-      ${button('code',room.code + icon('copy'),'plain',`title="${t('Copy code','複製編號')}"`)}
+      ${playing.round ? roundIndicator(playing.round) : ''}
+      ${button('code',`<b>${room.code}</b>` + icon('copy'),'plain',`title="${t('Copy code','複製編號')}" aria-label="${t('Copy code','複製編號')} ${room.code}"`)}
       ${button('ledger',icon('ledger') + t('Points','分數') + '<span>· 拉數</span>' +
         (pot ? `<b class="pot">${t('Jackpot','彩池')} ${pot}</b>` : ''),'plain')}
     </div>` : ''}
@@ -130,7 +137,8 @@ function rules() {
     <p>${t('Four matches charge the opener the final stake. If the fourth player discards a different tile, they pay the current stake. The points go straight into the jackpot. The next self-drawn win takes the whole pot.','四家追齊，首家付最終追牌分。第四家若打出其他牌，則由第四家付當時的追牌分。分數即時扣入彩池，下次自摸獨收全池。')}</p>
     <p>${t('Each opponent pays you 5 immediately for a concealed kong or all four seasons. If you reveal all four flowers first, each opponent pays you 1 now and another 5 if you complete the seasons later. Seasons first means no later flower payment. These payments and chase deposits stay outside pulls.','暗槓或亮齊一台花（春夏秋冬），即收三家各 5 分。先齊一台草（梅蘭菊竹）收各 1 分，之後再齊一台花可再收各 5 分。先齊一台花，之後齊一台草不再收分。以上收付及追牌均不計入拉數。')}</p>
     <h3>${t('Scoring · 拉數','計分及拉數')}</h3>
-    <p>${t('Seven pairs with a pung, thirteen orphans and sixteen unconnected are also valid. Each payer owes 5 base points plus the listed fan. The host can review awards before redealing. Self-draw charges each opponent.','哩咕哩咕、十三么及十六不搭亦可食糊。每家底分 5 加番數，自摸三家各付全數。房主可在下一鋪前核對牌型。')}</p>
+    <p>${t('Seven pairs with a pung, thirteen orphans and sixteen unconnected are also valid. Each payer owes the base plus fan. Self-draw charges each opponent. The host can review awards before redealing.','哩咕哩咕、十三么及十六不搭亦可食糊。每家付底分加番數，自摸三家各付。房主可在下一鋪前核對牌型。')}</p>
+    <p>${t('The base starts at 5. A dealer win or draw repeats the round and adds 10 to the base for payments to or from the dealer. On a non-dealer self-draw only the dealer pays more. When the dealer changes, the base resets and the round advances.','每台 5 分，莊家食糊或流局即連莊，局數不變。連幾拉幾，莊家收付的底分由 5 起，每連一次加 10。閒家自摸，只有莊家多付。過莊後底分回到 5，局數推進。')}</p>
     ${settingsButton()}
     <p>${t('Beat the same player again and add 1.5 times their previous balance, rounded up. A direct reversal halves the old balance, rounded down. Old pulls between co-winners settle in full. Draws preserve pulls. Three pulls settle automatically.','再食同一家，舊數乘 1.5 向上取整，再加今鋪。反食或自摸，舊數踢半向下取整。轉贏家時其餘舊數全結，同一贏家食另一家則舊數不變。多響贏家之間的舊數全結。流局照拉，三口自動斬拉。')}</p>
     </div>`)
@@ -447,11 +455,25 @@ function controls() {
     </div>`
 }
 
+function scoreTable(final) {
+  const {totals,ledger,shares} = final ?? room.score
+  const signed = amount => amount > 0 ? '+' + amount : amount
+  const middle = ledger?.settled ?? shares
+  return `<table>
+    <thead><tr><th>${t('Player','玩家')}</th>
+      ${middle ? `<th>${ledger ? t('Settled','已結') : t('Jackpot','彩池')}</th>` : ''}
+      <th>${ledger ? t('If settled now','現時埋單') : t('Final total','總分')}</th></tr></thead>
+    <tbody>${totals.map((total,i) => `<tr>
+      <td>${name(i,final)}${final?.seat === i ? t(' (you)','（你）') : ''}</td>
+      ${middle ? `<td>${signed(middle[i])}</td>` : ''}
+      <td><b>${signed(total)}</b></td></tr>`).join('')}</tbody>
+  </table>`
+}
+
 function scoreboard(showReceipt = false) {
-  const { ledger, totals, payments } = room.score
+  const { ledger, payments } = room.score
   const pot = t('Jackpot','彩池')
   const account = seat => seat === null ? pot : name(seat)
-  const signed = amount => amount > 0 ? '+' + amount : amount
   const lines = entries => entries.map(({from,to,count,amount,reason,tile}) => `<li>
     <span>${account(from)} → ${account(to)}</span>
     <small>${reason ? paymentReason(reason,t) : count + t(count === 1 ? ' pull' : ' pulls',' 口')}${tile === undefined ? '' : ' · ' + label(tile,zh)}</small><b>${amount}</b>
@@ -465,11 +487,28 @@ function scoreboard(showReceipt = false) {
     <h3>${t('Open pulls · 拉數','拉數')}</h3>
     <ul>${lines(ledger.pulls) || `<li>${t('No open pulls','沒有未結拉數')}</li>`}</ul>
     ${payments.length ? `<h3>${t('Settled this hand','今鋪已結')}</h3><ul>${lines(payments)}</ul>` : ''}
-    <table>
-      <thead><tr><th>${t('Player','玩家')}</th><th>${t('Settled','已結')}</th><th>${t('If settled now','現時埋單')}</th></tr></thead>
-      <tbody>${totals.map((total,i) => `<tr><td>${name(i)}</td><td>${signed(ledger.settled[i])}</td><td><b>${signed(total)}</b></td></tr>`).join('')}</tbody>
-    </table>
+    ${scoreTable()}
   </div>`
+}
+
+function endTally() {
+  const pot = room.score.ledger.jackpot
+  modal(t('End tally now?','確定埋單？'),`<div class="end-tally">
+    <p>${t('Settle all pulls in full, close this room and show everyone their final scores.','全數結清拉數，關閉房間並向所有玩家顯示最終分數。')}</p>
+    ${pot ? `<h3>${t('Jackpot','彩池')} · ${pot} ${t('pts','分')}</h3>
+      <p>${t('Tied lowest scores share the award. Spare points go to lower scores first, then in dealer order.','最低分並列時平分。餘分先給分數較低者，同分由莊家起依次分配。')}</p>
+      ${button('confirm-settle',t('Split among all four','四家平分彩池'),'primary','data-split="all"')}
+      ${button('confirm-settle',t('Give to lowest score','彩池歸最低分者'),'secondary','data-split="lowest"')}`
+      : button('confirm-settle',t('Close room','關閉房間'),'primary')}
+    ${button('close',t('Cancel','取消'),'plain')}
+  </div>`)
+}
+
+function finalScores(final) {
+  modal(t('Final scores','最終分數'),`<div class="scores final-scores">
+    ${scoreTable(final)}
+    ${button('close',t('Done','完成'),'primary wide')}
+  </div>`)
 }
 
 function reportControls(seat) {
@@ -490,11 +529,17 @@ function reportControls(seat) {
 }
 
 function handPoints(seat) {
-  const { base, lines, fan, extra, value, reviewed } = room.score.byWinner[seat]
+  const { base, lines, fan, extra, value, dealerValue, reviewed } = room.score.byWinner[seat]
+  const amount = dealerValue
+    ? t(`Dealer ${dealerValue} · Others ${value} each`,`莊家 ${dealerValue} · 其餘每家 ${value}`)
+    : t('Points per payer','每家分數') + ' · ' + value
+  const bases = dealerValue
+    ? t(`Base ${base} (dealer ${dealerValue-fan-extra})`,`底 ${base}（莊家 ${dealerValue-fan-extra}）`)
+    : t('Base ','底 ') + base
   const editable = room.host === room.seat && !room.score.closed
   return `<div class="points-heading">
-      <div><b>${t('Points per payer','每家分數')} · ${value}</b>
-        <div>${t('Base ','底 ')}${base} + ${fan} ${t('fan','番')}${extra ? ' + '+extra+t(' extra',' 其他番') : ''}</div></div>
+      <div><b>${amount}</b>
+        <div>${bases} + ${fan} ${t('fan','番')}${extra ? ' + '+extra+t(' extra',' 其他番') : ''}</div></div>
       ${editable ? button('review',t('Review awards','核對牌型'),'secondary small',`data-index="${seat}"`) : ''}
     </div>
   <div class="report-controls">${reportControls(seat)}</div>
@@ -569,7 +614,7 @@ function result() {
       </div>
       ${history?.length ? discardLog(history) : ''}
       <div class="next-hand">${room.seat === room.host ? `
-        ${room.score?.ledger.pulls.length ? button('settle',t('Settle pulls','埋單結清'),'secondary') : ''}
+        ${button('settle',t('End tally now','埋單結清'),'secondary')}
         ${button('start',t('Next hand','下一鋪'),'primary')}` : `<p>${t('Waiting for the host…','等待房主…')}</p>`}
       </div>
     </section>
@@ -757,7 +802,11 @@ async function request(action, extra = {}) {
     })
     const data = await response.json()
     if (controller.signal.aborted) return
-    if (data.left) return reset()
+    if (data.left) {
+      reset()
+      if (data.final) finalScores(data.final)
+      return
+    }
     if (data.error === 'missing' || data.error === 'expired') {
       if (session) reset()
     }
@@ -780,6 +829,7 @@ async function request(action, extra = {}) {
       dialog.close()
     }
     if (room?.version === data.version && !data.report) return
+    if (dialog.querySelector('.end-tally')) dialog.close()
     if (data.report?.draft) {
       reports[extra.winner] = {draft:data.report.draft,awards:extra.awards}
       delete data.report
@@ -810,7 +860,7 @@ async function request(action, extra = {}) {
     const previous = room
     const potChanged = room?.score?.ledger.jackpot !== data.score?.ledger.jackpot
     room = data
-    if (potChanged) nav()
+    if (potChanged || data.game?.number !== g?.number) nav()
     render(polling)
     transfers.update(previous,room)
     const scores = dialog.open && dialog.querySelector('.scores')
@@ -980,8 +1030,10 @@ document.addEventListener('click', e => {
       openEditor({dialog,modal,room,t,save:request})
       break
     case 'ledger': modal(t('Table points','枱面分數'),scoreboard()); break
-    case 'settle':
-      if (confirm(t('Settle all open pulls at full value and lock this hand’s points?','全數結清所有拉數並鎖定今鋪分數？'))) request('settle')
+    case 'settle': endTally(); break
+    case 'confirm-settle':
+      dialog.close()
+      request('settle',{split:target.dataset.split})
       break
     case 'preview': toggleDing(); break
     case 'close': dialog.close(); break

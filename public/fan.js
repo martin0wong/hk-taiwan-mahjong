@@ -1,4 +1,4 @@
-// Each tier has its own editable value. The five-point base is added separately.
+// Each tier has its own editable value. The base and dealer repeats are added separately.
 export const groups = [
   ['一級','Basics',[
     ['noFlower','無花','No flowers',1],
