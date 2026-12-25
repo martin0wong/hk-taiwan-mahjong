@@ -2,7 +2,7 @@
 // level so every tier gets the same number of seats and starting deals.
 import { botMove, levels } from '../lib/bots.js'
 import { choices, deal, play, tableView } from '../lib/game.js'
-import { winnerSeats } from '../lib/results.js'
+import { nextDeal, winnerSeats } from '../lib/results.js'
 import { emptyLedger, score } from '../lib/score.js'
 
 const batches = Number(process.argv[2] ?? 4)
@@ -14,10 +14,10 @@ for (let batch = 0; batch < batches; batch++) {
     const seats = [...levels.slice(i),...levels.slice(0,i)]
     seats.splice(1 + batch % 3, 0, level)
     if (batch % 2) seats.reverse()
-    let dealer = batch % 4
+    let next = {dealer:batch%4}
     let ledger = emptyLedger()
     for (let hand = 0; hand < 8; hand++) {
-      const game = deal(dealer,hand)
+      const game = deal(next.dealer,hand,{round:next.round})
       while (!game.result) {
         const seat = game.votes ? seats.findIndex((_,s) => choices(game,s).length) : game.turn
         const move = botMove(tableView(game,seat),seat,seats[seat],ledger,game.overrides)
@@ -25,7 +25,7 @@ for (let batch = 0; batch < batches; batch++) {
       }
       const winners = winnerSeats(game.result)
       if (!winners.length) draws++
-      else if (!winners.includes(dealer)) dealer = (dealer+1)%4
+      next = nextDeal(game)
       for (const seat of winners) stats[seats[seat]].wins++
       const result = score(ledger,game)
       ledger = result.ledger

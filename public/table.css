@@ -12,12 +12,19 @@ html:has(.at-table) {overflow:hidden}
 }
 .at-table header {
   padding:0 2.4cqw;background:#082c2a;color:#fff4d7;border-color:#c5ab685e;
-  box-shadow:0 3px 18px #031d2144;position:relative;z-index:1;
+  box-shadow:0 3px 18px #031d2144;position:relative;z-index:1;white-space:nowrap;
 }
 .at-table .brand {font-size:clamp(19px,2.8cqh,28px);gap:8px;letter-spacing:-.5px}
 .at-table .brand img {width:calc(var(--bar)*.58)}
 .at-table .bar,.at-table nav {font-size:14px;gap:clamp(14px,2cqw,30px)}
-.at-table .bar {display:flex;margin:0 auto 0 3cqw;align-items:center}
+.at-table .bar {display:flex;margin:0 auto 0 3cqw;align-items:center;padding-right:1.3cqw}
+.round-indicator {
+  display:flex;align-items:center;gap:9px;white-space:nowrap;line-height:1.1;
+  color:#ffdf99;font-size:1.12em;font-variant-numeric:tabular-nums;
+}
+.round-indicator small {
+  padding:3px 7px;border-radius:5px;background:#175147;color:#fff4d7;font-weight:600;
+}
 .at-table header button {gap:7px}
 .at-table header .plain:hover {color:#ffcf77}
 .at-table header i {background:#a7c7b644}
@@ -632,16 +639,24 @@ dialog h2 {padding:0 24px}
 .scores th {font-size:13px;color:var(--muted)}
 .scores :is(th,td):first-child {text-align:left}
 .scores tbody tr:last-child td {border:none}
+.end-tally {display:grid;gap:12px;text-align:center}
+.end-tally h3 {margin:0}
+.end-tally p {font-size:15px}
+.final-scores td {padding:12px 0;font-size:17px}
+.final-scores td:last-child {font-size:20px}
+.final-scores th:first-child {width:50%}
 
-@container game (max-width:1200px) {
+@container game (max-width:1340px) {
   .at-table .brand:lang(en) {font-size:clamp(16px,2.25cqw,22px)}
-  .at-table nav:where(:lang(en)) {font-size:13px;gap:12px}
+  .at-table nav {font-size:13px;gap:12px}
   .at-table .bar:lang(en) span {display:none}
 }
-@container game (max-width:970px) or (max-height:580px) {
+@container game (max-width:1170px) or (max-height:580px) {
   .at-table header {padding:0 1.6cqw}
   .at-table .bar,.at-table nav {gap:14px;font-size:13px}
   .at-table header span,.at-table nav i {display:none}
+}
+@container game (max-width:970px) or (max-height:580px) {
   .player {gap:5px;padding:4px 7px 4px 4px;font-size:12px;--medal:25px}
   .player .remove {position:absolute;right:0;top:0;width:22px;min-height:22px;margin:0}
   .player:has(.remove) strong {padding-right:13px}
@@ -650,12 +665,17 @@ dialog h2 {padding:0 24px}
   .player.bottom {font-size:12px}
   .actions button {font-size:14px;min-height:36px;padding:3px 9px}
 }
-@container game (max-width:690px) {
+@container game (max-width:890px) {
   .at-table .brand,.at-table nav [data-action=language] svg {display:none}
   .at-table .bar {margin-left:0}
   .at-table header {padding:0 3cqw}
   .at-table .bar,.at-table nav {gap:9px}
   .at-table .pot {font-size:11px;padding:2px 4px}
+}
+@container game (max-width:555px) {
+  .at-table [data-action=code] b {display:none}
+  .round-indicator {gap:5px}
+  .round-indicator small {padding:3px 4px}
 }
 @container game (max-width:440px) {
   .at-table .bar,.at-table nav {gap:9px;font-size:12px}
@@ -663,6 +683,8 @@ dialog h2 {padding:0 24px}
   .at-table header svg {width:17px}
   .at-table [data-action=ledger] svg {display:none}
   .at-table header .circle {width:30px;height:30px}
+  .at-table .round-indicator {flex-direction:column;gap:0;font-size:12px}
+  .at-table .round-indicator small {background:none;padding:0;color:#ffefcf}
 }
 @container (max-aspect-ratio: 5/4) {
   .surface {
@@ -691,6 +713,11 @@ dialog h2 {padding:0 24px}
   .at-table dialog .scores h3 {font-size:15px;margin:6px 0 0}
   .at-table dialog .scores table {margin-top:6px}
   .at-table dialog .scores :is(li,td,th) {padding:2px 0}
+  .at-table dialog:has(.end-tally) {padding:12px 24px}
+  .at-table dialog:has(.end-tally) h2 {font-size:23px;margin-bottom:6px}
+  .end-tally {gap:6px}
+  .end-tally p {font-size:13px;line-height:1.35}
+  .end-tally button {min-height:34px;font-size:15px}
   .table {--hand-size:min(5.3cqw,10.1cqh)}
   .actions {min-height:30px;font-size:13px}
   .status {padding:0 0 9px}
@@ -698,6 +725,14 @@ dialog h2 {padding:0 24px}
   .player,.player.bottom {--medal:22px;font-size:11px}
   .compass {border-width:1px}
   .discards .tile,.rail .tile {border-width:0}
+}
+@media (max-height:460px) {
+  dialog:has(.final-scores) {padding:14px 24px}
+  dialog:has(.final-scores) h2 {font-size:24px;margin-bottom:6px}
+  .final-scores td {padding:4px 0;font-size:15px}
+  .final-scores td:last-child {font-size:16px}
+  .final-scores table {margin-top:6px}
+  .final-scores .wide {min-height:36px;margin-top:10px}
 }
 
 /* Keep the table and summary in landscape even with phone rotation locked.

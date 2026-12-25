@@ -255,7 +255,7 @@ test('same winner retains unrelated pulls, reversal halves only the direct pair'
   assert.deepEqual(a.totals,[11,-11,0,0])
 })
 
-test('room host can revise other fan, settle once and carry totals to the next deal', async () => {
+test('room host can revise other fan and close the room with the corrected totals', async () => {
   const {token,code} = await command({action:'create',name:'Host'})
   const send = (action,extra) => command({token,code,action,...extra})
   const guest = await send('join',{name:'Two'})
@@ -280,12 +280,15 @@ test('room host can revise other fan, settle once and carry totals to the next d
   assert.ok((await send('score',{version,extraFan:12})).error)
   const corrected = await send('score',{version:revised.version,extraFan:7})
   assert.deepEqual(corrected.score.totals,[142,-142,0,0])
+  assert.equal((await send('settle',{version})).error,'stale')
   const settled = await send('settle',{version:corrected.version})
-  assert.deepEqual(settled.score.ledger.pulls,[])
-  assert.ok((await send('score',{version:settled.version,extraFan:9})).error)
-  const next = await send('start',{version:settled.version})
-  assert.deepEqual(JSON.parse(await read(code)).ledger.settled,[142,-142,0,0])
-  assert.ok(next.game.players.every(p=>!p.ding))
-  assert.equal((await send('leave',{token:guest.token})).score,undefined)
-  assert.equal((await send('read')).score,null)
+  assert.deepEqual(settled,{left:true,final:{seat:0,names:['Host','Two','Three','Four'],
+    bots:[false,false,false,false],totals:[142,-142,0,0]}})
+  assert.deepEqual(await send('read',{token:guest.token}),{left:true,final:{...settled.final,seat:1}})
+  assert.deepEqual(await send('settle',{version:corrected.version}),settled)
+  assert.equal((await send('score',{version:corrected.version,extraFan:9})).error,'stale')
+  assert.equal((await send('start',{version:corrected.version})).error,'stale')
+  assert.equal((await send('join',{name:'Late'})).error,'missing')
+  assert.equal((await send('read',{token:'outsider'})).error,'missing')
+  assert.equal(JSON.parse(await read(code)).game,undefined)
 })

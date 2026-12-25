@@ -8,6 +8,7 @@ import { deal } from '../lib/game.js'
 async function win() {
   const {code,token} = await command({action:'create',name:'Private host'})
   const guest = await command({action:'join',code,name:'Private guest'})
+  for (const name of ['West','North']) await command({action:'join',code,name})
   const previous = await read(code)
   const room = JSON.parse(previous)
   const game = deal(0,3,{wall:Array(80).fill(3)})
@@ -74,15 +75,13 @@ test('the host can apply the correction with the draft while the draft stays pri
   assert.deepEqual(redraft.report,draft.report)
 })
 
-test('ordinary edits stay private and settled scores cannot be changed through a draft',async () => {
+test('ordinary edits stay private and closing a room ends access to hand drafts',async () => {
   const {host,guest,report} = await win()
   const review = await command({...host,action:'review',awards:report.awards})
   assert.equal(review.report,undefined)
   const closed = await command({...host,version:review.version,action:'settle'})
-  const input = {...report,version:closed.version}
-  assert.equal((await command({...input,apply:true})).error,'stale')
-  const result = await command({...input,token:guest})
-  assert.ok(result.report.draft.body.includes('Automatic'))
-  assert.deepEqual(result.score,closed.score)
-  assert.equal(result.version,closed.version)
+  assert.deepEqual(closed.final.totals,review.score.totals)
+  assert.equal((await command({...report,version:review.version,apply:true})).error,'stale')
+  assert.equal((await command({...report,token:guest})).error,'stale')
+  assert.deepEqual((await command({...host,action:'read'})),closed)
 })

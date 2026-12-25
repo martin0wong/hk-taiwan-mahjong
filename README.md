@@ -153,17 +153,36 @@ After Ding, the table automatically discards non-winning draws, including ordina
 
 The [default fan table](SCORING.md) lists 109 scoring entries in Chinese and English, with 160 individually editable values. In the lobby or between hands, the host can open **Scoring table · Advanced**, turn on **Custom values**, search by Chinese or English name and save changes. Zero is allowed. Switching off custom scoring keeps the edits available. **Reset defaults** followed by **Save** removes them. Settings apply to the whole room starting with the next deal.
 
-Each payer owes 5 base points plus the fan breakdown. A shared discard or robbed kong can earn each winner 10 fan for 一炮雙響 or 20 for 一炮三響. Pulls are calculated separately for each winner against the same previous ledger.
+Each payer owes the base plus the fan breakdown. A shared discard or robbed kong can earn each winner 10 fan for 一炮雙響 or 20 for 一炮三響. Pulls are calculated separately for each winner against the same previous ledger.
 
 Flowers normally replace automatically. When a seven-to-one split is possible, the drawer gets a private choice. **Hide · 相公** keeps the flower concealed and prevents winning or claiming for the rest of the hand. A flower steal requires a replacement from the tail to reach 17 tiles. No replacement means a draw. The host can disable **一搶七** in the scoring table independently of custom values.
 
 Use **Points · 拉數** to view each pending balance and the totals if everyone settled now. Redealing keeps the four players’ points. Leaving or removing a player resets all points for the group.
+
+## Rounds and dealer repeats · 連莊
+
+The header starts at **East 1** (東一局). A draw or a win that includes the dealer keeps the round and adds one repeat for the next hand. Otherwise the next player deals and the repeat count resets. After East 4 comes South 1, then West and North in the same order. The table continues at East 1 after North 4. 正風 follows the displayed wind. 正位 follows the player's seat relative to the dealer.
+
+For **連幾拉幾**, each 台 is 5 points. The dealer base is `5 × (1 + 2 × repeats)` before fan and 拉數. Payments between two non-dealers always start at 5. Immediate payments for 暗槓, flowers and 追牌 stay fixed.
+
+| Dealer repeats | Base when the dealer wins or pays | Base between non-dealers |
+| --- | ---: | ---: |
+| 0 | 5 | 5 |
+| 1 | 15 | 5 |
+| 2 | 25 | 5 |
+| 3 | 35 | 5 |
+
+For example, with two repeats and a non-dealer's 10-fan self-draw, the dealer owes 35 and the other two opponents owe 15 each before outstanding pulls. The [round and settlement tests](test/rounds.test.js) cover draws, shared wins, reversals and the third-pull cutoff.
 
 ## Review a hand
 
 **Summary** opens over the finished table. Use **View table** to inspect the rivers and **Show summary** to return. **Discards** shows the play order, including 叮 declarations and tiles taken for 上、碰、槓 or a win. Switching views keeps your draft. Hands that started before discard tracking was available omit the **Discards** tab.
 
 For house rules, use **Review awards** beside the winner's points. Counted fan appear first. Search the flat **Category · Fan** list in either language, then use the count buttons or enter a number. Only the host can apply changes before settlement. **Use automatic** restores the original counts. **Other fan** is a separate adjustment.
+
+**End tally now · 埋單結清** closes the room after any win or draw. All open pulls settle in full. If a jackpot remains, the host can split it among all four players or award it to the lowest scorer. Tied lowest scorers share the award. Leftover whole points go to lower scores first, with ties broken in turn order starting at the dealer.
+
+Everyone returns to the lobby with just the final scores and any jackpot shares. The room code stops accepting players. A disconnected player can still retrieve the final scores with their existing seat until expiry.
 
 ### Report an automatic scoring error
 

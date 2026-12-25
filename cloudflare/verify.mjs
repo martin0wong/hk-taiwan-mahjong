@@ -153,6 +153,16 @@ test('four seats use production keys with simulated Upstash and ignore local roo
   assert.equal(view.game.players[0].discards.length, 1)
   assert.equal(view.game.players[0].hand, null)
   assert.equal(view.game.players[1].hand.length, view.game.players[1].count)
+  const ending = JSON.parse(rooms.get(key))
+  ending.game.result = {type:'draw'}
+  ending.game.transfers = [{type:'chase',from:2,tile:27,amount:5}]
+  rooms.set(key,JSON.stringify(ending))
+  const closed = await post({...host,action:'settle',version:view.version,split:'all'})
+  assert.deepEqual(closed.final.totals,[1,1,-3,1])
+  assert.equal(JSON.parse(rooms.get(key)).game,undefined)
+  const reconnect = await post({action:'read',code,token:guests[0].token})
+  assert.deepEqual(reconnect,{left:true,final:{...closed.final,seat:1}})
+  assert.equal((await post({action:'join',code,name:'新'},400)).error,'missing')
   assert.equal(rooms.get('dev:room:ABC234'), 'local room')
   assert.equal(rooms.size, 2)
 })

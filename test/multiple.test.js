@@ -150,5 +150,6 @@ test('concurrent claims, per-winner host review, corrections, reset and dealer r
   assert.deepEqual(reset.score,extra.score)
   const next = await send('start',{version:reset.version})
   assert.equal(next.game.dealer,3)
+  assert.deepEqual(next.game.round,{wind:0,hand:1,repeats:1})
   assert.deepEqual(JSON.parse(await read(code)).ledger,reset.score.ledger)
 })
