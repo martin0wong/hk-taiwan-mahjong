@@ -367,11 +367,14 @@ test('雞糊 and 鴨糊 ignore Ding and timing events (#37)', () => {
   g.players[0].oneShotUntil = 50
   g.discardCount = 49
   g.interrupted = true
-  assert.deepEqual(automatic(g),{chicken:1,ding:1,first:1})
-  assert.equal(score(undefined,g).points.fan,40)
+  assert.deepEqual(automatic(g),{flower:1,chicken:1,ding:1,first:1})
+  assert.equal(score(undefined,g).points.fan,41)
 
-  // Self-draw with Ding + one other 1-fan item becomes 鴨糊.
+  // Self-draw with Ding + 爛花 keeps 爛花 and becomes 鴨糊.
   g.result.from = 0
+  assert.deepEqual(automatic(g),{flower:1,duck:1,dingSelf:1,first:1})
+
+  // Self-draw with Ding + 無花 replaces 無花 with 鴨糊.
   g.players[0].flowers = []
   assert.deepEqual(automatic(g),{duck:1,dingSelf:1,first:1})
 
