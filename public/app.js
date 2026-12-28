@@ -4,7 +4,7 @@ import { icon, tile, label } from './art.js'
 import { tableCues, unlockSound, playCues, muteSound } from './sounds.js'
 import { bindHandInput } from './hand-input.js'
 import { unseenTiles } from './unseen.js'
-import { diceRoll, exchangePanel, stackPanel } from './exchange.js'
+import { die, diceRoll, exchangePanel, stackPanel } from './exchange.js'
 import { paymentDisplay, paymentReason } from './payments.js'
 
 const header = document.querySelector('header')
@@ -29,7 +29,7 @@ const t = (en, tc) => zh ? tc : en
 const transfers = paymentDisplay(document.querySelector('#transfers'),t)
 const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const name = (i,table = room) => escape(table.bots?.[i] && zh ? table.names[i].replace('Bot ','電腦 ') : table.names[i])
-const wind = i => '東南西北'[(i - (room.game?.dealer ?? room.host) + 4) % 4]
+const wind = i => '東南西北'[(i - (room.game?.dealer ?? room.seatRoll?.east ?? room.host) + 4) % 4]
 const position = i => ['bottom','right','top','left'][(i-room.seat+4)%4]
 const button = (action, text, style = '', attrs = '') =>
   `<button class="${style}" data-action="${action}" ${attrs}>${text}</button>`
@@ -112,7 +112,7 @@ function entryForm(join, code = '') {
 function rules() {
   modal(rulesText(), `<div class="rules">
     <h3>${t('Gather four players','四人開局')}</h3>
-    <p>${t('Share the room code or link with friends. The host can fill empty seats with bots and change their difficulty between hands. Start once all four seats are filled. Refresh this tab to reconnect.','開房後，分享編號或連結給朋友。房主可加入電腦玩家補位，每鋪之間可調整難度。齊人後由房主開始。在同一分頁重新整理即可重新連線。')}</p>
+    <p>${t('Share the room code or link with friends. The host can fill empty seats with bots and change their difficulty between hands. Once all four seats are filled, the host rolls three dice starting from the host to assign East, then South, West and North counterclockwise. Refresh this tab to reconnect.','開房後，分享編號或連結給朋友。房主可加入電腦玩家補位，每鋪之間可調整難度。齊人後，房主擲三粒骰，由房主起數點數決定東家，再逆時針編配南、西、北位。在同一分頁重新整理即可重新連線。')}</p>
     <h3>${t('Build five sets and a pair','五組面子加一對眼')}</h3>
     <p>${t('Make a run of three consecutive numbers in one suit, three matching tiles, or a kong of four. Winds and dragons cannot form runs.','同一花色的連續三張為順子，三張相同為刻子，四張相同可開槓。字牌不能組成順子。')}</p>
     <div class="examples">${[[0,1,2],[13,13,13],[31,31]].map(group => `<div>${group.map(v => tile(v,zh)).join('')}</div>`).join('')}</div>
@@ -155,16 +155,36 @@ function botLevel(i) {
   const labels = {easy:t('Easy','簡單'), medium:t('Medium','中等'), hard:t('Hard','困難')}
   if (room.seat !== room.host) return level ? `<small>${labels[level]}</small>` : ''
   const label = level ? name(i) + t(' difficulty',' 難度') : t('Add bot','加入電腦')
-  return `<select class="bot-level" data-index="${i}" aria-label="${wind(i)} · ${label}">
+  const seatName = room.game || (room.seatRoll && !rolling) ? wind(i) : t('Seat ' + (i+1),'座位 ' + (i+1))
+  return `<select class="bot-level" data-index="${i}" aria-label="${seatName} · ${label}">
     ${level ? '' : `<option disabled selected value="">＋ ${label}</option>`}
     ${Object.entries(labels).map(([key,text]) =>
       `<option value="${key}" ${key === level ? 'selected' : ''}>${text}</option>`).join('')}
   </select>`
 }
 
+function seatRollPanel(rolled) {
+  if (rolling) return `<div class="seat-roll" role="status">
+    <div class="seat-roll-stage">${rolling.html}</div>
+    <small>${t('Rolling three dice for winds…','擲三粒骰決定風位…')}</small>
+  </div>`
+  return `<div class="seat-roll" role="status">
+    <div class="roll">
+      ${die('red-die',rolled.red,t('Red','紅骰'))}
+      ${die('white-die',rolled.white,t('White','白骰'))}
+      ${die('blue-die',rolled.blue,t('Blue','藍骰'))}
+      <b>= ${rolled.total}</b>
+    </div>
+    <small>${t(`Count ${rolled.total} from ${name(rolled.host)} → ${name(rolled.east)} is East`,
+      `由 ${name(rolled.host)} 起數 ${rolled.total} → ${name(rolled.east)} 為東`)}</small>
+  </div>`
+}
+
 function lobby() {
   const host = room.seat === room.host
   const count = room.names.filter(Boolean).length
+  const rolled = room.seatRoll
+  const assigned = rolled && !rolling
   return `<section class="panel lobby">
     <h2>${t('Private room','私人房間')}</h2>
     <div class="invite">
@@ -172,17 +192,25 @@ function lobby() {
       ${button('link',icon('link') + t('Copy link','複製連結'),'secondary small')}
     </div>
     <div class="player-count">${t('Players','玩家')} <b>${count} / 4</b></div>
-    ${room.names.map((player,i) => `<div class="seat">
-        <b class="wind">${wind(i)}</b>
+    ${room.names.map((player,i) => `<div class="seat${assigned && i === rolled.east ? ' east' : ''}">
+        ${assigned
+          ? `<b class="wind">${wind(i)}</b>`
+          : `<b class="wind unset" aria-label="${t('Seat '+(i+1),'座位 '+(i+1))}">${i+1}</b>`}
         ${player ? `<strong>${name(i)}</strong>${room.seat === i ? t('(you)','（你）') : ''}
         ${room.bots?.[i] ? botLevel(i) : ''}
         ${i === room.host ? `<small>${t('Host','房主')}</small>` : host ? removeButton(i) : ''}`
         : `<span>${t('Open seat','空位')}</span>${botLevel(i)}`}
       </div>`).join('')}
+    ${rolled ? seatRollPanel(rolled) : ''}
     ${exchangeSelector(t,room.settings?.exchangeMode,host)}
     ${settingsButton()}
-    ${host ? button('start',t('Start game','開始遊戲'),'primary wide',count < 4 ? 'disabled' : '') :
-      `<p>${t('Waiting for the host to start…','等待房主開始…')}</p>`}
+    ${!rolled
+      ? host
+        ? button('roll',t('Roll for winds','擲骰執位'),'primary wide',count < 4 ? 'disabled' : '')
+        : `<p>${count < 4 ? t('Waiting for players…','等待玩家加入…') : t('Waiting for the host to roll for winds…','等待房主擲骰執位…')}</p>`
+      : host
+        ? button('start',t('Start game','開始遊戲'),'primary wide',rolling ? 'disabled' : '')
+        : `<p>${t('Waiting for the host to start…','等待房主開始…')}</p>`}
     ${button('leave',icon('leave') + leaveText(),'plain leave')}
   </section>`
 }
@@ -705,9 +733,11 @@ function render(keepEditor = true) {
   resetHandInput()
   clearTimeout(rollTimer)
   const exchange = room?.game?.exchange
-  rolling = rollStartedAt !== undefined && exchange?.ready && exchange.round !== 2 && !exchange.selected &&
+  const rollTarget = !room?.game && room?.seatRoll ? room.seatRoll
+    : exchange?.ready && exchange.round !== 2 && !exchange.selected ? exchange : null
+  rolling = rollStartedAt !== undefined && rollTarget &&
     !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-    diceRoll(exchange,performance.now()-rollStartedAt)
+    diceRoll(rollTarget,performance.now()-rollStartedAt)
   if (rolling) rollTimer = setTimeout(render,Math.ceil(rolling.remaining))
   else rollStartedAt = undefined
   document.body.classList.toggle('playing', !!room?.game)
@@ -747,6 +777,8 @@ function errorText(error) {
 function reset() {
   transfers.clear()
   if (session) sessionStorage.removeItem('seat:' + session.code)
+  clearTimeout(rollTimer)
+  rollStartedAt = rolling = undefined
   history.replaceState(null, '', '/')
   room = session = undefined
   choosingDing = false
@@ -853,8 +885,10 @@ async function request(action, extra = {}) {
       clearTimeout(toastTimer)
       toast.textContent = ''
     }
-    // A first read restores an existing seat. Only animate a new exchange.
+    // A first read restores an existing seat. Only animate a new roll.
+    if (room && !data.game && !room.seatRoll && data.seatRoll) rollStartedAt = performance.now()
     if (room && exchange?.ready && (!g?.exchange || data.game.number !== g.number)) rollStartedAt = performance.now()
+    if (room && !data.seatRoll && !exchange?.ready) rollStartedAt = undefined
     if (!data.game?.exchanged || exchange || data.game.result || g?.exchange?.deciding) showExchange = false
     else if (g?.exchange || (data.game.number !== g?.number && data.game.exchanged.opening)) showExchange = true
     const previous = room
@@ -1045,6 +1079,9 @@ document.addEventListener('click', e => {
       if (confirm(question + ' ' + warning)) request(action, { target:index })
       break
     }
+    case 'roll':
+      request('roll')
+      break
     case 'start': case 'choose':
       if (action === 'choose' && room.game.options[index]?.type === 'hide' &&
           !confirm(t('Keep this flower hidden? You can only draw and discard for the rest of the hand. You cannot win and can still lose points.','確定藏花相公？今鋪只能摸打，不能食糊或上碰槓，仍要付分。'))) break

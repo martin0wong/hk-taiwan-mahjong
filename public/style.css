@@ -119,6 +119,20 @@ form .primary,.wide {width:100%;margin-top:22px}
 .seat {gap:10px;min-height:52px;border-bottom:1px solid #83632626}
 .seat span {color:#68756d}
 .wind {font-family:var(--serif);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:#fff8e2;background:var(--jade);flex:none}
+.wind.unset {background:#d9d0b8;color:#4f5f56;font-family:inherit;font-size:14px}
+.seat.east .wind {background:var(--red)}
+.seat-roll {
+  margin:14px 0 4px;padding:12px 14px;border-radius:12px;text-align:center;
+  background:#0a3f36;color:#fff5db;border:1px solid #d4a85a80;
+  display:grid;justify-items:center;gap:6px;--die:30px;
+}
+.seat-roll small {color:#cde6d7;font-size:14px}
+.seat-roll .roll b {margin-left:4px;font-size:19px}
+.seat-roll-stage {position:relative;width:100%;height:88px;container-type:size}
+.seat-roll-stage .rolling-dice {--die:34px;top:58%}
+.seat-roll-stage .roller {--dx:-90%;--dy:36%}
+.seat-roll-stage .roller.white {--dx:20%;--dy:46%}
+.seat-roll-stage .roller.blue {--dx:90%;--dy:30%}
 .seat strong,.player strong {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
 .seat small,.remove {margin-left:auto;color:var(--red);font-weight:600}
 .bot-level {

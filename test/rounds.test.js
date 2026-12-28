@@ -116,3 +116,31 @@ test('only the host can distribute an unclaimed pot, and retries cannot change t
   assert.deepEqual(late.final,{...a.final,seat:1})
   assert.deepEqual(await send('read'),a)
 })
+
+test('lobby 3-dice roll assigns East from the host counterclockwise and clears when seats change', async () => {
+  const {code,token} = await command({action:'create',name:'A'})
+  const send = (action,extra={}) => command({code,token,action,...extra})
+  assert.equal((await send('roll',{version:1})).error,'stale')
+  const guest = await send('join',{name:'B'})
+  await send('join',{name:'C'})
+  await send('bot',{target:3,version:3,level:'easy'})
+  assert.equal((await send('roll',{token:guest.token,version:4})).error,'stale')
+  const rolled = await send('roll',{version:4})
+  const {red,white,blue,total,host,east} = rolled.seatRoll
+  assert.equal(host,0)
+  assert.ok([red,white,blue].every(d => Number.isInteger(d) && d >= 1 && d <= 6))
+  assert.equal(total,red+white+blue)
+  assert.equal(east,(host+total-1)%4)
+  assert.equal((await send('roll',{version:rolled.version})).error,'stale')
+  assert.deepEqual((await send('read',{token:guest.token})).seatRoll,rolled.seatRoll)
+
+  // Removing a seat clears the rolled wind assignment so the lobby must roll again.
+  const removed = await send('remove',{target:3,version:rolled.version})
+  assert.equal(removed.seatRoll,undefined)
+  const refilled = await send('bot',{target:3,version:removed.version,level:'hard'})
+  const rerolled = await send('roll',{version:refilled.version})
+  const started = await send('start',{version:rerolled.version})
+  assert.equal(started.seatRoll,undefined)
+  assert.equal(started.game.dealer,rerolled.seatRoll.east)
+  assert.deepEqual(started.game.round,{wind:0,hand:1,repeats:0})
+})

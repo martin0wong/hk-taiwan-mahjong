@@ -34,13 +34,14 @@ test('ambiguous shapes use the best grouping for the active point profile', () =
   assert.equal(first.bigFlat,1)
   assert.equal(first.flat,undefined)
   assert.equal(first.flush,1)
-  assert.equal(first.clean,1)
+  assert.equal(first.clean,undefined)
   assert.equal(first.noFlower,undefined)
   g.overrides = {hidden3:500}
   const second = automatic(g)
   assert.equal(second.hidden3,1)
   assert.equal(second.same3_1,undefined)
   assert.equal(second.bigFlat,undefined)
+  assert.equal(second.clean,1)
 })
 
 test('exposed runs use the lower tier only for participating combinations', () => {
@@ -345,6 +346,47 @@ test('robbing an added kong leaves the original pung and cancels the replacement
   assert.equal(g.players[0].melds[0].type,'pung')
   assert.equal(automatic(g).rob,1)
   assert.equal(automatic(g).last,undefined)
+})
+
+test('大平糊 excludes 無字花 (#35)', () => {
+  const g = won([5,6,13,14,15,15,16,17,17,17,24,25,26,7],[chow(24)])
+  g.dealer = 2
+  g.players[0].ding = true
+  g.interrupted = true
+  g.discardCount = 20
+  assert.deepEqual(automatic(g),{ding:1,same2_0:1,meet2_0:1,meet2_1:1,mixed3_0:2,bigFlat:1})
+  assert.equal(score(undefined,g).points.fan,43)
+})
+
+test('雞糊 and 鴨糊 ignore Ding and timing events (#37)', () => {
+  const g = won([13,14,19,20,21,23,24,25,28,28,12],[chow(9),pung(3)])
+  g.dealer = 2
+  g.round = {wind:1,hand:2,repeats:2}
+  g.players[0].flowers = [37]
+  g.players[0].ding = true
+  g.players[0].oneShotUntil = 50
+  g.discardCount = 49
+  g.interrupted = true
+  assert.deepEqual(automatic(g),{flower:1,chicken:1,ding:1,first:1})
+  assert.equal(score(undefined,g).points.fan,41)
+
+  // Self-draw with Ding + 爛花 keeps 爛花 and becomes 鴨糊.
+  g.result.from = 0
+  assert.deepEqual(automatic(g),{flower:1,duck:1,dingSelf:1,first:1})
+
+  // Self-draw with Ding + 無花 replaces 無花 with 鴨糊.
+  g.players[0].flowers = []
+  assert.deepEqual(automatic(g),{duck:1,dingSelf:1,first:1})
+
+  // A zero override on a second real pattern must not create 雞糊.
+  g.result.from = 1
+  g.players[0].flowers = [37]
+  g.players[0].hand = [13,14,19,20,21,23,24,25,4,4,12]
+  g.overrides = {eyes:0}
+  const counts = automatic(g)
+  assert.equal(counts.chicken,undefined)
+  assert.equal(counts.eyes,1)
+  assert.equal(counts.flower,1)
 })
 
 test('host-only settings lock at deal, count corrections reprice on server and defaults can be restored', async () => {

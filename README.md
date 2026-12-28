@@ -13,7 +13,7 @@ npm test
 
 Open [localhost:3000](http://localhost:3000). Create a room with a nickname. Share the room code with friends or use **Add bot** on each open seat. For local multiplayer, open the invite link in fresh tabs with distinct nicknames. Duplicating an existing tab may copy its seat. For separate devices on a trusted LAN, open the host computer's LAN address instead of localhost before creating the room.
 
-The host can start with four occupied seats. Hover over a tile or slide a finger across your hand to highlight all matching discards in blue. This also works between turns and with a locked hand. Lifting your finger after a swipe keeps the tile in your hand. Click or tap once to discard. You can also focus a tile with Tab and press Enter or Space.
+The host rolls three dice once all four seats are filled. Count from the host as 1 to pick East, then assign South, West and North counterclockwise, and start the deal. Hover over a tile or slide a finger across your hand to highlight all matching discards in blue. This also works between turns and with a locked hand. Lifting your finger after a swipe keeps the tile in your hand. Click or tap once to discard. You can also focus a tile with Tab and press Enter or Space.
 
 Draws and flower replacements happen automatically. Respond to any offered claims, including Pass. After a win or draw the host can deal again. Returning to the game tab or reconnecting to the network automatically updates the table using your existing seat. Refreshing the same tab also restores your seat. Leaving or removing a player cancels the current hand. Explicitly leaving as host transfers the role to another player.
 
