@@ -1,7 +1,7 @@
 // Pip positions on a three-by-three grid, in face order.
 const pips = [[],[4],[2,6],[2,4,6],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]]
 
-function die(color, value, label) {
+export function die(color, value, label) {
   const title = label ? `role="img" aria-label="${label} ${value}"` : ''
   return `<svg class="die ${color}" viewBox="0 0 30 30" ${title}>
     ${pips[value].map(n => `<circle cx="${7+n%3*8}" cy="${7+Math.floor(n/3)*8}" r="2.6"/>`).join('')}
